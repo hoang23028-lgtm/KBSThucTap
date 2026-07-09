@@ -15,21 +15,34 @@ rules = expert.get_all_rules()
 
 for rule in rules:
     conds = parse_conditions(rule["conditions"])
-    matched = pivot
+    masks = []
     for cond in conds:
         course = cond["course"]
         op = cond["operator"]
         val = cond["value"]
         if op == ">=":
-            matched = matched[matched[course] >= val]
+            masks.append(pivot[course] >= val)
         elif op == ">":
-            matched = matched[matched[course] > val]
+            masks.append(pivot[course] > val)
         elif op == "<=":
-            matched = matched[matched[course] <= val]
+            masks.append(pivot[course] <= val)
         elif op == "<":
-            matched = matched[matched[course] < val]
+            masks.append(pivot[course] < val)
         elif op == "==":
-            matched = matched[matched[course] == val]
+            masks.append(pivot[course] == val)
+
+    if not masks:
+        matched = pivot.iloc[0:0]
+    elif rule.get("logic", "AND") == "OR":
+        mask = masks[0]
+        for item in masks[1:]:
+            mask = mask | item
+        matched = pivot[mask]
+    else:
+        mask = masks[0]
+        for item in masks[1:]:
+            mask = mask & item
+        matched = pivot[mask]
     counts = Counter(matched["major"])
     total = len(matched)
     target_count = counts[rule["target_major"]]

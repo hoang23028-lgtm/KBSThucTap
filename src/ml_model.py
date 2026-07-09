@@ -1,20 +1,25 @@
 """Mô hình Random Forest với hyperparameter tuning tối ưu."""
 
+from datetime import datetime, timezone
+from hashlib import sha256
 from pathlib import Path
 
 import joblib
 import numpy as np
 import pandas as pd
+import sklearn
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (
     accuracy_score,
     classification_report,
     confusion_matrix,
     f1_score,
+    log_loss,
 )
 from sklearn.model_selection import (
     GridSearchCV,
     RandomizedSearchCV,
+    StratifiedKFold,
     cross_val_score,
     train_test_split,
 )
@@ -31,6 +36,40 @@ class MajorClassifier:
         self.confusion: np.ndarray | None = None
         self.classification_report_str: str = ""
         self.best_params: dict = {}
+        self.metadata: dict = {}
+
+    @staticmethod
+    def _cv(cv_folds: int, random_state: int) -> StratifiedKFold:
+        return StratifiedKFold(
+            n_splits=cv_folds, shuffle=True, random_state=random_state
+        )
+
+    @staticmethod
+    def _dataset_hash(X: pd.DataFrame, y: pd.Series) -> str:
+        hashed = pd.util.hash_pandas_object(
+            pd.concat([X.reset_index(drop=True), y.reset_index(drop=True)], axis=1),
+            index=False,
+        )
+        return sha256(hashed.values.tobytes()).hexdigest()
+
+    def _set_metadata(self, X: pd.DataFrame, y: pd.Series) -> None:
+        self.metadata = {
+            "trained_at": datetime.now(timezone.utc).isoformat(),
+            "sklearn_version": sklearn.__version__,
+            "dataset_hash": self._dataset_hash(X, y),
+            "feature_names": list(COURSES),
+            "feature_ranges": {
+                course: {
+                    "min": float(X[course].min()),
+                    "max": float(X[course].max()),
+                }
+                for course in COURSES
+            },
+            "class_distribution": {
+                label: int(count) for label, count in y.value_counts().items()
+            },
+            "n_samples": len(X),
+        }
 
     def tune_hyperparameters(
         self,
@@ -77,7 +116,7 @@ class MajorClassifier:
             searcher = GridSearchCV(
                 base_model,
                 param_grid,
-                cv=cv_folds,
+                cv=self._cv(cv_folds, random_state),
                 scoring="f1_macro",
                 n_jobs=-1,
                 verbose=2,
@@ -88,7 +127,7 @@ class MajorClassifier:
                 base_model,
                 param_grid,
                 n_iter=n_iter,
-                cv=cv_folds,
+                cv=self._cv(cv_folds, random_state),
                 scoring="f1_macro",
                 random_state=random_state,
                 n_jobs=-1,
@@ -102,14 +141,20 @@ class MajorClassifier:
 
         # Evaluate trên test set
         y_pred = self.model.predict(X_test)
+        y_proba = self.model.predict_proba(X_test)
         accuracy = accuracy_score(y_test, y_pred)
         f1 = f1_score(y_test, y_pred, average="macro")
+        best_index = searcher.best_index_
 
         self.metrics = {
             "accuracy": round(accuracy, 4),
-            "f1_macro": round(f1, 4),
+            "f1_macro": round(float(f1), 4),
             "cv_mean": round(searcher.best_score_, 4),
-            "cv_std": 0.0,
+            "cv_std": round(
+                float(searcher.cv_results_["std_test_score"][best_index]), 4
+            ),
+            "cv_metric": "f1_macro",
+            "log_loss": round(log_loss(y_test, y_proba, labels=self.model.classes_), 4),
             "train_size": len(X_train),
             "test_size": len(X_test),
         }
@@ -120,6 +165,7 @@ class MajorClassifier:
         self.feature_importance = dict(
             zip(COURSES, self.model.feature_importances_.round(4))
         )
+        self._set_metadata(X, y)
 
         return {
             "best_params": self.best_params,
@@ -176,13 +222,25 @@ class MajorClassifier:
 
         y_pred = self.model.predict(X_test)
 
-        cv_scores = cross_val_score(self.model, X, y, cv=5, scoring="accuracy")
+        cv_scores = cross_val_score(
+            self.model,
+            X,
+            y,
+            cv=self._cv(5, random_state),
+            scoring="f1_macro",
+            n_jobs=-1,
+        )
+        y_proba = self.model.predict_proba(X_test)
 
         self.metrics = {
             "accuracy": round(accuracy_score(y_test, y_pred), 4),
-            "f1_macro": round(f1_score(y_test, y_pred, average="macro"), 4),
-            "cv_mean": round(cv_scores.mean(), 4),
-            "cv_std": round(cv_scores.std(), 4),
+            "f1_macro": round(
+                float(f1_score(y_test, y_pred, average="macro")), 4
+            ),
+            "cv_mean": round(float(cv_scores.mean()), 4),
+            "cv_std": round(float(cv_scores.std()), 4),
+            "cv_metric": "f1_macro",
+            "log_loss": round(log_loss(y_test, y_proba, labels=self.model.classes_), 4),
             "train_size": len(X_train),
             "test_size": len(X_test),
         }
@@ -193,16 +251,48 @@ class MajorClassifier:
         self.feature_importance = dict(
             zip(COURSES, self.model.feature_importances_.round(4))
         )
+        self._set_metadata(X, y)
         return self.metrics
+
+    @staticmethod
+    def validate_scores(scores: dict | pd.Series) -> dict[str, float]:
+        missing = [course for course in COURSES if course not in scores]
+        if missing:
+            raise ValueError(f"Thiếu điểm các môn: {', '.join(missing)}")
+
+        normalized = {}
+        for course in COURSES:
+            try:
+                value = float(scores[course])
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"Điểm {course} phải là số") from exc
+            if not np.isfinite(value) or not 0 <= value <= 100:
+                raise ValueError(f"Điểm {course} phải nằm trong khoảng 0-100")
+            normalized[course] = value
+        return normalized
+
+    def get_input_warnings(self, scores: dict | pd.Series) -> list[str]:
+        """Cảnh báo khi đầu vào nằm ngoài miền điểm đã dùng để huấn luyện."""
+        normalized = self.validate_scores(scores)
+        ranges = self.metadata.get("feature_ranges", {})
+        outside = []
+        for course, value in normalized.items():
+            bounds = ranges.get(course)
+            if bounds and not bounds["min"] <= value <= bounds["max"]:
+                outside.append(course)
+        if not outside:
+            return []
+        return [
+            "Một số điểm nằm ngoài miền dữ liệu huấn luyện; kết quả có thể kém ổn định: "
+            + ", ".join(outside)
+        ]
 
     def predict_proba(self, scores: dict | pd.Series) -> dict[str, float]:
         if self.model is None:
             raise RuntimeError("Mô hình chưa được huấn luyện. Chạy scripts/train.py trước.")
 
-        if isinstance(scores, dict):
-            row = pd.DataFrame([[scores.get(c, 0.0) for c in COURSES]], columns=COURSES)
-        else:
-            row = pd.DataFrame([[scores.get(c, 0.0) for c in COURSES]], columns=COURSES)
+        normalized = self.validate_scores(scores)
+        row = pd.DataFrame([[normalized[c] for c in COURSES]], columns=COURSES)
 
         proba = self.model.predict_proba(row)[0]
         classes = list(self.model.classes_)
@@ -231,6 +321,7 @@ class MajorClassifier:
             "confusion": self.confusion,
             "classification_report": self.classification_report_str,
             "best_params": self.best_params,
+            "metadata": self.metadata,
         }
         joblib.dump(payload, path)
         return path
@@ -252,4 +343,18 @@ class MajorClassifier:
         clf.confusion = payload.get("confusion")
         clf.classification_report_str = payload.get("classification_report", "")
         clf.best_params = payload.get("best_params", {})
+        clf.metadata = payload.get("metadata", {})
+
+        feature_names = clf.metadata.get("feature_names")
+        if feature_names and feature_names != list(COURSES):
+            raise RuntimeError(
+                "Model không tương thích với danh sách môn học hiện tại. "
+                "Hãy huấn luyện lại model."
+            )
+        trained_version = clf.metadata.get("sklearn_version")
+        if trained_version and trained_version.split(".")[:2] != sklearn.__version__.split(".")[:2]:
+            raise RuntimeError(
+                f"Model được tạo bằng scikit-learn {trained_version}, "
+                f"môi trường hiện tại là {sklearn.__version__}. Hãy huấn luyện lại model."
+            )
         return clf

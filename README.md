@@ -79,7 +79,13 @@ ThucTapTotNghiep/
 ```bash
 python -c "from src.expert_system import ExpertSystem; print(len(ExpertSystem().get_all_rules()), 'rules')"
 python -c "from src.ml_model import MajorClassifier; print(MajorClassifier.load().metrics)"
+python -m unittest discover -s tests -v
+python scripts/calibrate_rules.py          # báo cáo validation/test
+python scripts/calibrate_rules.py --apply  # hiệu chỉnh trọng số vào SQLite
 ```
+
+Các giá trị hiển thị cho dự đoán là **điểm xếp hạng**, không phải xác suất đã
+hiệu chỉnh. Ứng dụng cảnh báo khi điểm đầu vào nằm ngoài miền dữ liệu huấn luyện.
 
 ## Contributing
 

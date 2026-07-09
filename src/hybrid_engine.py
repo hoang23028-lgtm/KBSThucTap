@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any
 
 from src.config import (
@@ -31,15 +30,26 @@ class HybridRecommendationEngine:
         self.history_db = open_db(HISTORY_DB)
 
     def _combine(
-        self, ai_proba: dict[str, float], expert_proba: dict[str, float]
+        self,
+        ai_proba: dict[str, float],
+        expert_proba: dict[str, float],
+        *,
+        apply_expert: bool = True,
     ) -> dict[str, float]:
-        """Kết hợp xác suất từ AI và hệ chuyên gia."""
+        """Kết hợp khi hệ chuyên gia có bằng chứng và đồng thuận với AI."""
+        ai_top = max(ai_proba, key=ai_proba.get)
+        expert_total = sum(expert_proba.values())
+        expert_top = max(expert_proba, key=expert_proba.get) if expert_total else None
+        use_expert = apply_expert and expert_top == ai_top
+
         combined = {}
         for major in MAJORS:
             ai_p = ai_proba.get(major, 0.0)
             ex_p = expert_proba.get(major, 0.0)
             combined[major] = (
                 HYBRID_AI_WEIGHT * ai_p + HYBRID_EXPERT_WEIGHT * ex_p
+                if use_expert
+                else ai_p
             )
 
         total = sum(combined.values())
@@ -64,26 +74,40 @@ class HybridRecommendationEngine:
         # Kiểm tra cache trước
         cached_result = prediction_cache.get(scores)
         if cached_result is not None:
-            # Lấy từ cache (bỏ qua student_id và save_history)
+            if save_history:
+                self._save_history(student_id, scores, cached_result)
             return cached_result
 
         # Không có cache → tính toán
         ai_proba = self.classifier.predict_proba(scores)
         expert_proba, fired_rules = self.expert.infer(scores)
         final_proba = self._combine(ai_proba, expert_proba)
+        expert_top = (
+            max(expert_proba, key=expert_proba.get)
+            if sum(expert_proba.values())
+            else None
+        )
+        expert_applied = expert_top == max(ai_proba, key=ai_proba.get)
 
         ranked = sorted(final_proba.items(), key=lambda x: x[1], reverse=True)
         top_major = ranked[0][0]
         top_features = self.classifier.get_top_features(scores, top_n=3)
 
         explanations = self._build_explanations(
-            top_major, ai_proba, expert_proba, final_proba, fired_rules, top_features
+            top_major,
+            ai_proba,
+            expert_proba,
+            final_proba,
+            fired_rules,
+            top_features,
+            expert_applied,
         )
 
         result = {
             "recommended_major": top_major,
             "recommended_major_vi": MAJOR_LABELS_VI.get(top_major, top_major),
             "confidence": final_proba[top_major],
+            "score_label": "Điểm kết hợp (chưa hiệu chỉnh xác suất)",
             "ranking": [
                 {
                     "major": m,
@@ -99,6 +123,8 @@ class HybridRecommendationEngine:
             "expert_proba": expert_proba,
             "final_proba": final_proba,
             "fired_rules": fired_rules,
+            "expert_applied": expert_applied,
+            "input_warnings": self.classifier.get_input_warnings(scores),
             "explanations": explanations,
             "top_features": [
                 {
@@ -127,6 +153,7 @@ class HybridRecommendationEngine:
         final_proba: dict,
         fired_rules: list,
         top_features: list,
+        expert_applied: bool,
     ) -> list[str]:
         """Xây dựng lời giải thích cho gợi ý."""
         lines = []
@@ -136,16 +163,22 @@ class HybridRecommendationEngine:
 
         lines.append(
             f"🤖 **AI (Random Forest)** dự đoán **{MAJOR_LABELS_VI.get(top_major, top_major)}** "
-            f"với xác suất {ai_pct:.1f}%."
+            f"với điểm mô hình {ai_pct:.1f}% (chưa hiệu chỉnh xác suất)."
         )
 
         relevant_rules = [r for r in fired_rules if r["target_major"] == top_major]
         if relevant_rules:
             rule_names = ", ".join(f"Luật #{r['rule_id']}: {r['name']}" for r in relevant_rules)
-            lines.append(
-                f"📋 **Hệ chuyên gia** xác nhận qua {len(relevant_rules)} luật ({rule_names}), "
-                f"đóng góp {ex_pct:.1f}%."
-            )
+            if expert_applied:
+                lines.append(
+                    f"📋 **Hệ chuyên gia** đồng thuận qua {len(relevant_rules)} luật "
+                    f"({rule_names}), điểm chuyên gia {ex_pct:.1f}% được dùng để hỗ trợ."
+                )
+            else:
+                lines.append(
+                    f"📋 Có {len(relevant_rules)} luật liên quan ({rule_names}) nhưng "
+                    "không được trộn vì hệ chuyên gia không đồng thuận với dự đoán AI."
+                )
         else:
             lines.append(
                 f"📋 **Hệ chuyên gia** không kích hoạt luật trực tiếp cho ngành này (đóng góp {ex_pct:.1f}%)."
@@ -154,11 +187,22 @@ class HybridRecommendationEngine:
         feat_desc = ", ".join(
             f"{COURSE_LABELS_VI.get(c, c)} ({s:.0f}đ)" for c, s, _ in top_features
         )
-        lines.append(f"📊 Các môn ảnh hưởng mạnh: {feat_desc}.")
-
         lines.append(
-            f"⚖️ **Kết hợp lai** ({HYBRID_AI_WEIGHT*100:.0f}% AI + {HYBRID_EXPERT_WEIGHT*100:.0f}% Chuyên gia): "
-            f"**{final_pct:.1f}%** cho {MAJOR_LABELS_VI.get(top_major, top_major)}."
+            f"📊 Các môn có tầm quan trọng toàn cục cao trong Random Forest: {feat_desc}. "
+            "Đây không phải mức đóng góp riêng cho dự đoán này."
+        )
+
+        if expert_applied:
+            method = (
+                f"{HYBRID_AI_WEIGHT*100:.0f}% AI + "
+                f"{HYBRID_EXPERT_WEIGHT*100:.0f}% Chuyên gia"
+            )
+        else:
+            method = "AI; luật chỉ dùng làm thông tin tham khảo do không đồng thuận"
+        lines.append(
+            f"⚖️ **Kết quả ({method})**: **{final_pct:.1f}%** cho "
+            f"{MAJOR_LABELS_VI.get(top_major, top_major)} "
+            "(điểm xếp hạng, không phải xác suất đã hiệu chỉnh)."
         )
 
         exclude_rules = [r for r in fired_rules if r["action_type"] == "exclude"]
@@ -174,7 +218,6 @@ class HybridRecommendationEngine:
         """Lưu lịch sử gợi ý vào SQLite history database."""
         self.history_db.insert(
             {
-                "timestamp": datetime.now().isoformat(),
                 "student_id": student_id,
                 "scores": scores,
                 "recommended_major": result["recommended_major"],
@@ -202,12 +245,15 @@ class HybridRecommendationEngine:
     def compare_methods(self, scores: dict) -> dict:
         """So sánh 3 phương pháp: chỉ AI, chỉ chuyên gia, lai."""
         ai_proba = self.classifier.predict_proba(scores)
-        expert_proba, _ = self.expert.infer(scores)
+        expert_proba, fired_rules = self.expert.infer(scores)
         hybrid_proba = self._combine(ai_proba, expert_proba)
+        expert_only = (
+            max(expert_proba, key=expert_proba.get) if fired_rules else None
+        )
 
         return {
             "ai_only": max(ai_proba, key=ai_proba.get),
-            "expert_only": max(expert_proba, key=expert_proba.get),
+            "expert_only": expert_only,
             "hybrid": max(hybrid_proba, key=hybrid_proba.get),
             "ai_proba": ai_proba,
             "expert_proba": expert_proba,

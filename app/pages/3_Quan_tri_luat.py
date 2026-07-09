@@ -1,5 +1,7 @@
 """Quản trị tập luật hệ chuyên gia (SQLite CRUD)."""
 
+from secrets import compare_digest
+
 import utils  # noqa: F401
 
 import streamlit as st
@@ -36,7 +38,7 @@ def check_admin() -> bool:
     st.warning("🔒 Khu vực quản trị — yêu cầu xác thực")
     pwd = st.text_input("Mật khẩu quản trị", type="password")
     if st.button("Đăng nhập"):
-        if pwd == password:
+        if compare_digest(pwd, password):
             st.session_state["admin_authenticated"] = True
             st.rerun()
         else:
@@ -69,7 +71,19 @@ with tab_list:
 
         with st.expander(f"{status} #{rid} — {rule['name']} → {major_vi} ({action_label})"):
             st.markdown(f"**Mô tả:** {rule.get('description', '—')}")
-            st.markdown(f"**Logic:** {rule.get('logic', 'AND')} | **Trọng số:** {rule.get('weight', 0)}")
+            st.markdown(
+                f"**Logic:** {rule.get('logic', 'AND')} | "
+                f"**Family:** `{rule.get('rule_family') or 'riêng lẻ'}` | "
+                f"**Ưu tiên:** {rule.get('priority', 0)} | "
+                f"**Trọng số:** {rule.get('weight', 0)}"
+            )
+            if rule.get("validation_support") is not None:
+                st.caption(
+                    f"Validation: support={rule['validation_support']} · "
+                    f"precision={rule.get('validation_precision', 0)*100:.1f}% · "
+                    f"lift={rule.get('validation_lift', 0):.2f} · "
+                    f"quality={rule.get('quality_score', 0):.3f}"
+                )
 
             conditions = parse_conditions(rule.get("conditions"))
             cond_text = []
@@ -104,6 +118,17 @@ with tab_list:
             with st.form("edit_form"):
                 name = st.text_input("Tên luật", value=edit_rule["name"])
                 description = st.text_area("Mô tả", value=edit_rule.get("description", ""))
+                rule_family = st.text_input(
+                    "Nhóm luật (family)",
+                    value=edit_rule.get("rule_family", ""),
+                    help="Các luật lồng nhau cùng family chỉ lấy luật cụ thể nhất.",
+                )
+                priority = st.number_input(
+                    "Độ ưu tiên",
+                    min_value=0,
+                    value=int(edit_rule.get("priority", 0)),
+                    help="Luật cạnh tranh có thể dùng priority cao hơn luật rộng.",
+                )
                 target = st.selectbox(
                     "Chuyên ngành đích",
                     MAJORS,
@@ -164,6 +189,8 @@ with tab_list:
                         "target_major": target,
                         "weight": weight if action == "boost" else 0.0,
                         "active": edit_rule.get("active", True),
+                        "rule_family": rule_family.strip(),
+                        "priority": int(priority),
                     }
                     ok, msg = expert.validate_rule(updated)
                     if ok:
@@ -179,6 +206,17 @@ with tab_add:
     with st.form("add_rule_form"):
         name = st.text_input("Tên luật *", placeholder="VD: DS - Thống kê cao")
         description = st.text_area("Mô tả", placeholder="Mô tả luật cho hội đồng / giải thích XAI")
+        rule_family = st.text_input(
+            "Nhóm luật (family)",
+            placeholder="VD: DS_MATH",
+            help="Để trống nếu luật độc lập; luật cùng family không cộng dồn.",
+        )
+        priority = st.number_input(
+            "Độ ưu tiên",
+            min_value=0,
+            value=0,
+            help="Chỉ tăng khi luật cần thắng luật rộng trong cùng family.",
+        )
         target = st.selectbox("Chuyên ngành đích *", MAJORS, format_func=lambda m: MAJOR_LABELS_VI.get(m, m))
         action = st.selectbox(
             "Loại hành động *",
@@ -213,6 +251,8 @@ with tab_add:
                 "target_major": target,
                 "weight": weight if action == "boost" else 0.0,
                 "active": True,
+                "rule_family": rule_family.strip(),
+                "priority": int(priority),
             }
             ok, msg = expert.validate_rule(new_rule)
             if ok:

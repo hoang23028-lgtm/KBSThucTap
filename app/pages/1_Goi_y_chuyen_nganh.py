@@ -59,7 +59,11 @@ with st.sidebar:
 
     st.divider()
     student_id = st.text_input("Mã sinh viên (tùy chọn)", value="", placeholder="VD: SV2024001")
-    save_history = st.checkbox("Lưu lịch sử gợi ý", value=True)
+    save_history = st.checkbox(
+        "Lưu lịch sử gợi ý",
+        value=False,
+        help="Chỉ bật khi sinh viên đồng ý lưu bộ điểm và kết quả.",
+    )
 
 default = st.session_state.get("sample_scores")
 scores = render_score_inputs(default)
@@ -74,12 +78,16 @@ if "sample_major" in st.session_state:
 
 if st.button("🔍 Phân tích & Gợi ý chuyên ngành", type="primary", use_container_width=True):
     with st.spinner("Đang suy diễn (AI + Hệ chuyên gia)..."):
-        result = engine.recommend(
-            scores,
-            student_id=student_id,
-            save_history=save_history,
-        )
-        comparison = engine.compare_methods(scores)
+        try:
+            result = engine.recommend(
+                scores,
+                student_id=student_id,
+                save_history=save_history,
+            )
+            comparison = engine.compare_methods(scores)
+        except ValueError as exc:
+            st.error(str(exc))
+            st.stop()
 
     st.session_state["last_result"] = result
     st.session_state["last_comparison"] = comparison
@@ -91,12 +99,14 @@ if "last_result" in st.session_state:
     st.divider()
     top = result["recommended_major"]
     conf = result["confidence"] * 100
+    for warning in result.get("input_warnings", []):
+        st.warning(warning)
 
     c1, c2, c3 = st.columns([2, 1, 1])
     with c1:
         st.success(
             f"### ✅ Gợi ý: {result['recommended_major_vi']}\n"
-            f"**Độ tin cậy:** {conf:.1f}%"
+            f"**Điểm xếp hạng:** {conf:.1f}%"
         )
     with c2:
         ai_top = MAJOR_LABELS_VI.get(result["ai_prediction"], result["ai_prediction"])
@@ -104,7 +114,13 @@ if "last_result" in st.session_state:
     with c3:
         st.metric(
             "Chỉ chuyên gia",
-            MAJOR_LABELS_VI.get(comparison.get("expert_only", "—"), comparison.get("expert_only", "—")),
+            (
+                MAJOR_LABELS_VI.get(
+                    comparison["expert_only"], comparison["expert_only"]
+                )
+                if comparison.get("expert_only")
+                else "Không đủ bằng chứng"
+            ),
         )
 
     tab1, tab2, tab3, tab4 = st.tabs(["📊 Biểu đồ", "💬 Giải thích XAI", "📋 Luật kích hoạt", "⚖️ So sánh phương pháp"])
@@ -125,7 +141,10 @@ if "last_result" in st.session_state:
         for line in result["explanations"]:
             st.markdown(line)
 
-        st.subheader("Môn học ảnh hưởng mạnh nhất (Feature Importance)")
+        st.subheader("Tầm quan trọng toàn cục của môn học")
+        st.caption(
+            "Feature importance của toàn mô hình, không phải đóng góp riêng cho sinh viên này."
+        )
         for feat in result["top_features"]:
             st.progress(
                 min(feat["importance"], 1.0),
@@ -161,7 +180,13 @@ if "last_result" in st.session_state:
                 "Phương pháp": ["Chỉ AI", "Chỉ chuyên gia", "Lai (Hybrid)"],
                 "Chuyên ngành": [
                     MAJOR_LABELS_VI.get(comparison["ai_only"], comparison["ai_only"]),
-                    MAJOR_LABELS_VI.get(comparison["expert_only"], comparison["expert_only"]),
+                    (
+                        MAJOR_LABELS_VI.get(
+                            comparison["expert_only"], comparison["expert_only"]
+                        )
+                        if comparison.get("expert_only")
+                        else "Không đủ bằng chứng"
+                    ),
                     MAJOR_LABELS_VI.get(comparison["hybrid"], comparison["hybrid"]),
                 ],
             }
@@ -178,7 +203,7 @@ with st.expander("📜 Lịch sử gợi ý gần đây"):
             lambda m: MAJOR_LABELS_VI.get(m, m)
         )
         hist_df["confidence"] = (hist_df["confidence"] * 100).round(1).astype(str) + "%"
-        hist_df.columns = ["Thời gian", "Mã SV", "Gợi ý", "Tin cậy"]
+        hist_df.columns = ["Thời gian", "Mã SV", "Gợi ý", "Điểm xếp hạng"]
         st.dataframe(hist_df, use_container_width=True, hide_index=True)
     else:
         st.info("Chưa có lịch sử gợi ý.")

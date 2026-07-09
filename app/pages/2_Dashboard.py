@@ -5,6 +5,7 @@ import utils  # noqa: F401
 import streamlit as st
 
 from src.config import COURSE_LABELS_VI, MAJOR_LABELS_VI, MODELS_DIR
+from src.cache import prediction_cache
 from src.data_loader import get_dataset_summary, load_raw_data
 from src.ml_model import MajorClassifier
 from utils.charts import (
@@ -75,9 +76,10 @@ with tab_model:
         st.warning("Mô hình chưa có metrics. Chạy: `python scripts/train.py`")
     else:
         c1, c2, c3, c4 = st.columns(4)
+        cv_metric = metrics.get("cv_metric", "không xác định").replace("_", "-")
         c1.metric("Accuracy", f"{metrics.get('accuracy', 0)*100:.1f}%")
         c2.metric("F1-macro", f"{metrics.get('f1_macro', 0)*100:.1f}%")
-        c3.metric("CV Accuracy", f"{metrics.get('cv_mean', 0)*100:.1f}%")
+        c3.metric(f"CV {cv_metric}", f"{metrics.get('cv_mean', 0)*100:.1f}%")
         c4.metric("CV Std", f"±{metrics.get('cv_std', 0)*100:.2f}%")
 
         st.markdown(
@@ -85,6 +87,13 @@ with tab_model:
             f"- Tập kiểm tra: **{metrics.get('test_size', '—')}** mẫu\n"
             f"- Thuật toán: **Random Forest** ({clf.best_params.get('n_estimators', 200)} cây, max_depth={clf.best_params.get('max_depth', 'auto')}, max_features={clf.best_params.get('max_features', 'auto')}, class_weight={clf.best_params.get('class_weight', 'balanced')})"
         )
+        if clf.metadata:
+            st.caption(
+                f"Train lúc {clf.metadata.get('trained_at', '—')} · "
+                f"scikit-learn {clf.metadata.get('sklearn_version', '—')} · "
+                f"{clf.metadata.get('n_samples', '—')} mẫu · "
+                f"dataset {clf.metadata.get('dataset_hash', '—')[:12]}…"
+            )
 
         st.subheader("Thông số mô hình tốt nhất")
         best_params_table = [
@@ -113,18 +122,27 @@ with tab_model:
 
         st.subheader("Tổng quan đánh giá mô hình")
         st.markdown(
-            f"- CV Accuracy trung bình: **{metrics.get('cv_mean', 0)*100:.1f}%**\n"
+            f"- CV {cv_metric} trung bình: **{metrics.get('cv_mean', 0)*100:.1f}%**\n"
             f"- Độ lệch CV: **±{metrics.get('cv_std', 0)*100:.2f}%**\n"
             f"- Accuracy trên test set: **{metrics.get('accuracy', 0)*100:.1f}%**\n"
-            f"- F1-macro trên test set: **{metrics.get('f1_macro', 0)*100:.1f}%**"
+            f"- F1-macro trên test set: **{metrics.get('f1_macro', 0)*100:.1f}%**\n"
+            f"- Log loss: **{metrics.get('log_loss', '—')}**"
         )
 
     st.divider()
-    if st.button("🔄 Huấn luyện lại mô hình", type="secondary"):
+    can_retrain = bool(st.session_state.get("admin_authenticated"))
+    if not can_retrain:
+        st.info("Đăng nhập tại trang Quản trị luật để được phép huấn luyện lại mô hình.")
+    if st.button(
+        "🔄 Huấn luyện lại mô hình",
+        type="secondary",
+        disabled=not can_retrain,
+    ):
         with st.spinner("Đang huấn luyện Random Forest..."):
             new_clf = MajorClassifier()
             new_metrics = new_clf.train()
             new_clf.save()
+            prediction_cache.clear()
             st.cache_resource.clear()
             st.success(
                 f"Huấn luyện xong! Accuracy: {new_metrics['accuracy']*100:.1f}% | "

@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Optional
 
-from src.cache import rules_cache
-from src.config import MAJORS, RULES_DB
+from src.cache import prediction_cache, rules_cache
+from src.config import COURSES, MAJORS, RULES_DB
 from src.database import open_db
 from src.default_rules import default_rules
 from src.rule_utils import normalize_rule, parse_conditions
@@ -35,32 +34,42 @@ class ExpertSystem:
         rules_cache.load([normalize_rule(r) for r in self.db.all()])
 
     def seed_default_rules(self) -> int:
-        self.db.truncate()
-        for rule in default_rules():
-            rule_copy = rule.copy()
-            rule_copy["conditions"] = json.dumps(rule_copy["conditions"])
-            self.db.insert(rule_copy)
+        self.db.replace_rules(default_rules())
+        prediction_cache.clear()
+        rules_cache.invalidate()
+        self._load_rules_to_cache()
         return self.db.count()
 
     def get_all_rules(self) -> list[dict]:
         return [normalize_rule(r) for r in rules_cache.get_all()]
 
     def add_rule(self, rule: dict) -> int:
-        rule_copy = rule.copy()
-        rule_copy["conditions"] = json.dumps(rule_copy["conditions"])
-        rule_id = self.db.insert(rule_copy)
+        rule_id = self.db.insert(rule.copy())
         rules_cache.invalidate()
+        prediction_cache.clear()
         self._load_rules_to_cache()
         return rule_id
 
     def update_rule(self, rule_id: int, updates: dict) -> None:
+        if {"conditions", "logic", "action_type", "target_major", "rule_family"} & set(
+            updates
+        ):
+            updates = {
+                **updates,
+                "validation_support": None,
+                "validation_precision": None,
+                "validation_lift": None,
+                "quality_score": None,
+            }
         self.db.update(rule_id, updates)
         rules_cache.invalidate()
+        prediction_cache.clear()
         self._load_rules_to_cache()
 
     def delete_rule(self, rule_id: int) -> None:
         self.db.remove(rule_id)
         rules_cache.invalidate()
+        prediction_cache.clear()
         self._load_rules_to_cache()
 
     def get_rule(self, rule_id: int) -> Optional[dict]:
@@ -70,6 +79,7 @@ class ExpertSystem:
     def toggle_rule(self, rule_id: int, active: bool) -> None:
         self.db.update(rule_id, {"active": active})
         rules_cache.invalidate()
+        prediction_cache.clear()
         self._load_rules_to_cache()
 
     def search_rules(self, keyword: str) -> list[dict]:
@@ -94,10 +104,46 @@ class ExpertSystem:
         if rule["action_type"] not in ("boost", "exclude"):
             return False, "Loại hành động phải là 'boost' hoặc 'exclude'"
 
+        if rule["target_major"] not in MAJORS:
+            return False, "Chuyên ngành đích không hợp lệ"
+
+        if rule.get("logic", "AND") not in ("AND", "OR"):
+            return False, "Logic phải là 'AND' hoặc 'OR'"
+
+        if not isinstance(rule.get("rule_family", ""), str):
+            return False, "Nhóm luật (family) phải là chuỗi"
+
+        try:
+            if int(rule.get("priority", 0)) < 0:
+                return False, "Độ ưu tiên phải là số nguyên không âm"
+        except (TypeError, ValueError):
+            return False, "Độ ưu tiên phải là số nguyên"
+
+        conditions = (
+            rule["conditions"]
+            if isinstance(rule["conditions"], list)
+            else [rule["conditions"]]
+        )
+        for index, condition in enumerate(conditions, start=1):
+            if not isinstance(condition, dict):
+                return False, f"Điều kiện {index} không hợp lệ"
+            if condition.get("course") not in COURSES:
+                return False, f"Môn học ở điều kiện {index} không hợp lệ"
+            if condition.get("operator") not in OPERATORS:
+                return False, f"Toán tử ở điều kiện {index} không hợp lệ"
+            try:
+                threshold = float(condition.get("value"))
+                if not 0 <= threshold <= 100:
+                    return False, f"Ngưỡng điểm ở điều kiện {index} phải nằm trong khoảng 0-100"
+            except (TypeError, ValueError):
+                return False, f"Ngưỡng điểm ở điều kiện {index} phải là số"
+
         try:
             weight = float(rule.get("weight", 0))
             if not 0 <= weight <= 1:
                 return False, "Trọng số phải nằm trong khoảng 0-1"
+            if rule["action_type"] == "exclude" and weight != 0:
+                return False, "Luật loại trừ phải có trọng số bằng 0"
         except (TypeError, ValueError):
             return False, "Trọng số phải là số"
 
@@ -106,7 +152,8 @@ class ExpertSystem:
     def infer(self, scores: dict) -> tuple[dict[str, float], list]:
         """Suy diễn: trả về (xác suất theo ngành, danh sách luật kích hoạt)."""
         expert_proba = {major: 0.0 for major in MAJORS}
-        fired_rules = []
+        matched_rules = []
+        excluded_majors = set()
 
         for rule in rules_cache.get_all():
             if not rule.get("active", True):
@@ -117,28 +164,76 @@ class ExpertSystem:
                 conditions = parse_conditions(conditions)
 
             if self._check_conditions(rule, scores, conditions):
-                fired_rules.append(
-                    {
-                        "rule_id": rule.get("id", 0),
-                        "name": rule["name"],
-                        "description": rule["description"],
-                        "action_type": rule["action_type"],
-                        "target_major": rule["target_major"],
-                        "weight": rule["weight"],
-                    }
+                matched_rules.append(rule)
+
+        # Các luật lồng nhau trong cùng family mô tả cùng một bằng chứng. Chỉ
+        # lấy luật cụ thể nhất để tránh cộng dồn quá mức.
+        boost_families = {}
+        for rule in matched_rules:
+            if rule["action_type"] == "exclude":
+                excluded_majors.add(rule["target_major"])
+                continue
+            family = rule.get("rule_family") or f"rule_{rule.get('id', 0)}"
+            key = (rule["target_major"], family)
+            boost_families.setdefault(key, []).append(rule)
+
+        selected_boosts = []
+        for family_rules in boost_families.values():
+            def selection_rank(rule: dict) -> tuple:
+                specificity = sum(
+                    (
+                        float(condition["value"])
+                        if condition["operator"] in (">", ">=")
+                        else 100 - float(condition["value"])
+                    )
+                    for condition in (rule.get("conditions") or [])
+                )
+                return (
+                    int(rule.get("priority") or 0),
+                    len(rule.get("conditions") or []),
+                    specificity,
+                    float(rule.get("validation_precision") or 0),
+                    float(rule.get("weight") or 0),
                 )
 
-                major = rule["target_major"]
-                if rule["action_type"] == "boost":
-                    expert_proba[major] += rule["weight"]
-                elif rule["action_type"] == "exclude":
-                    expert_proba[major] = 0.0
+            selected = max(family_rules, key=selection_rank)
+            effective_weight = max(
+                float(rule.get("weight") or 0) for rule in family_rules
+            )
+            selected_boosts.append((selected, effective_weight))
+
+        selected_rules = selected_boosts + [
+            (rule, 0.0)
+            for rule in matched_rules
+            if rule["action_type"] == "exclude"
+        ]
+        fired_rules = []
+        for rule, effective_weight in selected_rules:
+            fired_rules.append(
+                {
+                    "rule_id": rule.get("id", 0),
+                    "name": rule["name"],
+                    "description": rule["description"],
+                    "action_type": rule["action_type"],
+                    "target_major": rule["target_major"],
+                    "weight": effective_weight,
+                    "calibrated_weight": rule["weight"],
+                    "rule_family": rule.get("rule_family", ""),
+                    "validation_precision": rule.get("validation_precision"),
+                    "validation_support": rule.get("validation_support"),
+                }
+            )
+            if rule["action_type"] == "boost":
+                expert_proba[rule["target_major"]] += effective_weight
+
+        # Áp dụng loại trừ sau tất cả luật boost để kết quả không phụ thuộc
+        # vào thứ tự bản ghi trong SQLite.
+        for major in excluded_majors:
+            expert_proba[major] = 0.0
 
         total = sum(expert_proba.values())
         if total > 0:
             expert_proba = {k: round(v / total, 4) for k, v in expert_proba.items()}
-        else:
-            expert_proba = {major: round(1.0 / len(MAJORS), 4) for major in MAJORS}
 
         return expert_proba, fired_rules
 
