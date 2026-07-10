@@ -5,6 +5,8 @@ __pycache__/
 venv/
 .env
 .streamlit/secrets.toml
+.streamlit-run.*.log
+.streamlit-admin-session
 .pytest_cache/
 .idea/
 .vscode/

@@ -15,11 +15,17 @@ from utils.charts import (
     major_distribution_chart,
     score_heatmap,
 )
+from utils.ui import apply_theme, hero, section_title
 
-st.set_page_config(page_title="Dashboard", page_icon="📊", layout="wide")
+st.set_page_config(page_title="Dashboard", page_icon="", layout="wide")
 
-st.title("📊 Dashboard Đánh giá")
-st.caption("Thống kê bộ dữ liệu và hiệu suất mô hình Random Forest")
+apply_theme()
+
+hero(
+    "Dashboard đánh giá",
+    "Theo dõi chất lượng dữ liệu, hiệu suất Random Forest và các tín hiệu quan trọng đang ảnh hưởng đến gợi ý.",
+    "Model & Data Monitoring",
+)
 
 
 @st.cache_data
@@ -38,14 +44,14 @@ model_mtime = model_path.stat().st_mtime if model_path.exists() else None
 clf = load_classifier(model_mtime)
 summary = get_dataset_summary(df)
 
-st.subheader("Tổng quan dữ liệu")
+section_title("Tổng quan dữ liệu")
 m1, m2, m3, m4 = st.columns(4)
 m1.metric("Số sinh viên", summary["total_students"])
 m2.metric("Bản ghi điểm", f"{summary['total_records']:,}")
 m3.metric("GPA trung bình", summary["gpa_mean"])
 m4.metric("Độ lệch GPA", summary["gpa_std"])
 
-tab_data, tab_model = st.tabs(["📁 Phân tích dữ liệu", "🤖 Đánh giá mô hình"])
+tab_data, tab_model = st.tabs(["Phân tích dữ liệu", "Đánh giá mô hình"])
 
 with tab_data:
     c1, c2 = st.columns(2)
@@ -56,14 +62,14 @@ with tab_data:
 
     st.plotly_chart(score_heatmap(df), use_container_width=True)
 
-    st.subheader("Phân bố theo chuyên ngành")
+    section_title("Phân bố theo chuyên ngành")
     major_rows = [
         {"Chuyên ngành": MAJOR_LABELS_VI.get(k, k), "Số SV": v}
         for k, v in summary["majors"].items()
     ]
     st.dataframe(major_rows, use_container_width=True, hide_index=True)
 
-    st.subheader("Điểm trung bình theo môn")
+    section_title("Điểm trung bình theo môn")
     score_rows = [
         {"Môn học": COURSE_LABELS_VI.get(k, k), "Điểm TB": v}
         for k, v in summary["score_mean_by_course"].items()
@@ -95,7 +101,7 @@ with tab_model:
                 f"dataset {clf.metadata.get('dataset_hash', '—')[:12]}…"
             )
 
-        st.subheader("Thông số mô hình tốt nhất")
+        section_title("Thông số mô hình tốt nhất")
         best_params_table = [
             {"Thuộc tính": k, "Giá trị": str(v)}
             for k, v in clf.best_params.items()
@@ -117,10 +123,10 @@ with tab_model:
                 )
 
         if clf.classification_report_str:
-            st.subheader("Báo cáo phân loại (Classification Report)")
+            section_title("Báo cáo phân loại")
             st.code(clf.classification_report_str, language="text")
 
-        st.subheader("Tổng quan đánh giá mô hình")
+        section_title("Tổng quan đánh giá mô hình")
         st.markdown(
             f"- CV {cv_metric} trung bình: **{metrics.get('cv_mean', 0)*100:.1f}%**\n"
             f"- Độ lệch CV: **±{metrics.get('cv_std', 0)*100:.2f}%**\n"
@@ -134,7 +140,7 @@ with tab_model:
     if not can_retrain:
         st.info("Đăng nhập tại trang Quản trị luật để được phép huấn luyện lại mô hình.")
     if st.button(
-        "🔄 Huấn luyện lại mô hình",
+        "Huấn luyện lại mô hình",
         type="secondary",
         disabled=not can_retrain,
     ):

@@ -5,21 +5,31 @@ from secrets import compare_digest
 import utils  # noqa: F401
 
 import streamlit as st
+from streamlit.errors import StreamlitSecretNotFoundError
 
 from src.config import ADMIN_PASSWORD, COURSE_LABELS_VI, COURSES, MAJOR_LABELS_VI, MAJORS, ROOT_DIR, RULES_DB
 from src.expert_system import ExpertSystem, OPERATORS
 from src.rule_utils import parse_conditions
+from utils.ui import apply_theme, hero, section_title
 
-st.set_page_config(page_title="Quản trị luật", page_icon="⚙️", layout="wide")
+st.set_page_config(page_title="Quản trị luật", page_icon="", layout="wide")
 
-st.title("⚙️ Quản trị Tập luật Chuyên gia")
-st.caption("CRUD luật suy diễn lưu trên SQLite — không cần sửa code")
+apply_theme()
+
+hero(
+    "Quản trị tập luật chuyên gia",
+    "Quản lý luật suy diễn lưu trong SQLite: thêm, sửa, bật/tắt và kiểm tra chất lượng luật mà không cần sửa mã nguồn.",
+    "Expert Rule Management",
+)
 
 
 def _admin_password() -> str:
     if ADMIN_PASSWORD:
         return ADMIN_PASSWORD
-    return st.secrets.get("ADMIN_PASSWORD", "")
+    try:
+        return st.secrets.get("ADMIN_PASSWORD", "")
+    except StreamlitSecretNotFoundError:
+        return ""
 
 
 def check_admin() -> bool:
@@ -28,14 +38,14 @@ def check_admin() -> bool:
         st.error("Chưa cấu hình mật khẩu quản trị.")
         st.markdown(
             "Đặt biến môi trường `ADMIN_PASSWORD` trước khi chạy:\n\n"
-            "```powershell\n$env:ADMIN_PASSWORD = \"your-password\"\nstreamlit run app/main.py\n```\n\n"
+            "```powershell\n$env:ADMIN_PASSWORD = \"your-password\"\nstreamlit run app/Home.py\n```\n\n"
             "Hoặc thêm `ADMIN_PASSWORD` vào `.streamlit/secrets.toml`."
         )
         return False
 
     if st.session_state.get("admin_authenticated"):
         return True
-    st.warning("🔒 Khu vực quản trị — yêu cầu xác thực")
+    st.warning("Khu vực quản trị — yêu cầu xác thực")
     pwd = st.text_input("Mật khẩu quản trị", type="password")
     if st.button("Đăng nhập"):
         if compare_digest(pwd, password):
@@ -60,16 +70,17 @@ st.sidebar.metric("Tổng số luật", len(rules))
 active_count = sum(1 for r in rules if r.get("active", True))
 st.sidebar.metric("Luật đang bật", active_count)
 
-tab_list, tab_add, tab_search = st.tabs(["📋 Danh sách luật", "➕ Thêm luật mới", "🔍 Tìm kiếm"])
+tab_list, tab_add, tab_search = st.tabs(["Danh sách luật", "Thêm luật mới", "Tìm kiếm"])
 
 with tab_list:
+    section_title("Danh sách luật hiện tại")
     for rule in rules:
         rid = rule.get("doc_id") or rule.get("id")
-        status = "🟢" if rule.get("active", True) else "🔴"
+        status = "Đang bật" if rule.get("active", True) else "Tạm tắt"
         action_label = "Cộng điểm" if rule["action_type"] == "boost" else "Loại trừ"
         major_vi = MAJOR_LABELS_VI.get(rule["target_major"], rule["target_major"])
 
-        with st.expander(f"{status} #{rid} — {rule['name']} → {major_vi} ({action_label})"):
+        with st.expander(f"{status} | #{rid} — {rule['name']} → {major_vi} ({action_label})"):
             st.markdown(f"**Mô tả:** {rule.get('description', '—')}")
             st.markdown(
                 f"**Logic:** {rule.get('logic', 'AND')} | "
@@ -101,10 +112,10 @@ with tab_list:
                     expert.toggle_rule(rid, new_active)
                     st.rerun()
             with c2:
-                if st.button("✏️ Sửa", key=f"edit_{rid}"):
+                if st.button("Sửa", key=f"edit_{rid}"):
                     st.session_state["edit_rule_id"] = rid
             with c3:
-                if st.button("🗑️ Xóa", key=f"del_{rid}"):
+                if st.button("Xóa", key=f"del_{rid}"):
                     expert.delete_rule(rid)
                     st.success(f"Đã xóa luật #{rid}")
                     st.rerun()
@@ -179,7 +190,7 @@ with tab_list:
                     val2 = c3.number_input("Ngưỡng 2", value=float(cond1.get("value", 70)), key="edit_v2")
                     conditions.append({"course": course2, "operator": op2, "value": val2})
 
-                if st.form_submit_button("💾 Lưu thay đổi", type="primary"):
+                if st.form_submit_button("Lưu thay đổi", type="primary"):
                     updated = {
                         "name": name,
                         "description": description,
@@ -202,7 +213,7 @@ with tab_list:
                         st.error(msg)
 
 with tab_add:
-    st.subheader("Thêm luật mới")
+    section_title("Thêm luật mới")
     with st.form("add_rule_form"):
         name = st.text_input("Tên luật *", placeholder="VD: DS - Thống kê cao")
         description = st.text_area("Mô tả", placeholder="Mô tả luật cho hội đồng / giải thích XAI")
@@ -241,7 +252,7 @@ with tab_add:
             val2 = c3.number_input("Ngưỡng 2", value=75.0, key="add_v2")
             conditions.append({"course": course2, "operator": op2, "value": val2})
 
-        if st.form_submit_button("➕ Thêm luật", type="primary"):
+        if st.form_submit_button("Thêm luật", type="primary"):
             new_rule = {
                 "name": name,
                 "description": description,
@@ -263,6 +274,7 @@ with tab_add:
                 st.error(msg)
 
 with tab_search:
+    section_title("Tìm kiếm luật")
     keyword = st.text_input("Từ khóa", placeholder="VD: Data Science, Mạng, loại trừ...")
     if keyword:
         found = expert.search_rules(keyword)
@@ -278,4 +290,3 @@ with tab_search:
             st.info("Không tìm thấy luật phù hợp.")
 
 st.divider()
-st.caption(f"📁 Tập luật lưu tại: `{RULES_DB.relative_to(ROOT_DIR)}`")

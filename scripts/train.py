@@ -41,7 +41,7 @@ def main():
     print("\n" + "=" * 60)
     print("Training Complete!")
     print("=" * 60)
-    print(f"\nNext: streamlit run app/main.py")
+    print(f"\nNext: streamlit run app/Home.py")
 
 
 if __name__ == "__main__":

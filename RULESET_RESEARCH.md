@@ -52,27 +52,30 @@ python scripts/calibrate_rules.py --apply
 | Game Technology | Lập trình, OOP, toán, đồ họa tương tác | Programming và OOP; thiếu Graphics/Physics/Game Design |
 | Software Engineering | Thiết kế, phát triển, kiểm thử, vòng đời | Programming, OOP, Program Design Methods, Data Structures |
 
-## Chất lượng bộ luật mới
+## Chất lượng trên validation
 
-| Luật | Số mẫu khớp | Precision | Recall |
-|---|---:|---:|---:|
-| DS - Nền tảng toán | 130 | 92,3% | 88,9% |
-| DS - Toán và thống kê | 91 | 90,1% | 60,7% |
-| DS - Toán rất cao | 62 | 100% | 45,9% |
-| IS - AI và thuật toán | 120 | 73,3% | 64,7% |
-| IS - AI, thuật toán và thống kê | 104 | 79,8% | 61,0% |
-| NET - Mạng cao | 119 | 78,2% | 72,7% |
-| NET - Mạng rất cao | 73 | 87,7% | 50,0% |
-| NET - Mạng mạnh, CSDL thấp | 15 validation | 93,3% | — |
-| DB - CSDL và OOP | 115 | 67,8% | 65,5% |
-| DB - CSDL chuyên sâu | 53 | 84,9% | 37,8% |
-| DB - CSDL mạnh, Mạng thấp | 13 validation | 92,3% | — |
-| IoT - Kết nối và dữ liệu | 104 | 66,3% | 54,3% |
-| IoT - Kết nối và dữ liệu mạnh | 39 | 89,7% | 27,6% |
-| IoT - Kết nối và CSDL nổi trội | 9 validation | 88,9% | — |
-| GAME - Nền tảng lập trình | 205 | 29,3% | 48,0% |
-| SE - Nền tảng phát triển phần mềm | 106 | 76,4% | 64,8% |
-| SE - Lập trình chuyên sâu | 28 | 100% | 22,4% |
+Toàn bộ số liệu trong bảng dưới đây được tính trên cùng validation split 179
+mẫu. `Weight` là trọng số sau hiệu chỉnh; luật không đạt quality gate được tắt.
+
+| Luật | Active | Support | Precision | Lift | Weight |
+|---|:---:|---:|---:|---:|---:|
+| DS - Nền tảng toán | Có | 24 | 87,5% | 5,43 | 0,1334 |
+| DS - Toán và thống kê | Có | 19 | 84,2% | 5,15 | 0,1224 |
+| DS - Toán rất cao | Có | 10 | 100% | 5,69 | 0,1125 |
+| IS - AI và thuật toán | Có | 29 | 72,4% | 4,56 | 0,1204 |
+| IS - AI, thuật toán và thống kê | Có | 25 | 76,0% | 4,74 | 0,1212 |
+| NET - Mạng cao | Có | 20 | 85,0% | 5,62 | 0,1251 |
+| NET - Mạng rất cao | Có | 12 | 83,3% | 5,26 | 0,1065 |
+| NET - Mạng mạnh, CSDL thấp | Có | 15 | 93,3% | 6,01 | 0,1233 |
+| DB - CSDL và OOP | Có | 21 | 66,7% | 4,63 | 0,1071 |
+| DB - CSDL chuyên sâu | Có | 12 | 83,3% | 5,47 | 0,1066 |
+| DB - CSDL mạnh, Mạng thấp | Có | 13 | 92,3% | 6,10 | 0,1170 |
+| IoT - Kết nối và dữ liệu | Có | 16 | 75,0% | 4,70 | 0,1081 |
+| IoT - Kết nối và dữ liệu mạnh | Không | 4 | 100% | 4,92 | 0,0786 |
+| IoT - Kết nối và CSDL nổi trội | Có | 9 | 88,9% | 5,19 | 0,1006 |
+| GAME - Nền tảng lập trình | Không | 41 | 31,7% | 2,21 | 0,0737 |
+| SE - Nền tảng phát triển phần mềm | Có | 19 | 73,7% | 4,87 | 0,1117 |
+| SE - Lập trình chuyên sâu | Có | 5 | 100% | 5,40 | 0,0857 |
 
 ## Kết quả cơ chế cạnh tranh trên test
 

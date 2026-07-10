@@ -36,8 +36,8 @@ Tên môn phải lấy nguyên văn từ `src.config.COURSES`. Điểm và ngư�
 2. Luật một môn chỉ dùng cho tín hiệu rất mạnh. Luật 2–3 môn dùng để mô tả năng
    lực kết hợp đặc trưng của chuyên ngành.
 3. Ưu tiên `AND`. Chỉ dùng `OR` khi từng điều kiện riêng lẻ đều đủ mạnh.
-4. Trọng số gợi ý: tín hiệu nhẹ `0.05–0.10`, vừa `0.11–0.17`, mạnh
-   `0.18–0.25`. Tổng trọng số chồng lấp cho một ngành cần được rà soát.
+4. Trọng số được hiệu chỉnh trong khoảng `0.05–0.20` từ precision đã làm trơn
+   và độ tin cậy theo support; không đặt trọng số chỉ theo cảm tính.
 5. `exclude` chỉ dành cho điều kiện thiếu năng lực tiên quyết rõ ràng. Vì đây là
    quyết định mạnh, luật phải được hội đồng chuyên môn duyệt và kiểm thử biên.
 6. Mọi chuyên ngành phải có độ phủ hợp lý; không tăng số luật chỉ để cân bằng số

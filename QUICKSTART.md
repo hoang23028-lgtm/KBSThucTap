@@ -4,7 +4,7 @@ Hướng dẫn nhanh để chạy ứng dụng (train → run).
 
 ## Prerequisites
 
-- Python 3.9+
+- Python 3.10+
 - Cài đặt dependencies:
 
 ```bash
@@ -39,7 +39,7 @@ ADMIN_PASSWORD = "your-password"
 ## 3. Chạy ứng dụng Streamlit
 
 ```bash
-streamlit run app/main.py
+streamlit run app/Home.py
 ```
 
 > Luôn chạy từ thư mục gốc để `src` được import chính xác.
@@ -56,6 +56,7 @@ python -c "import sqlite3; conn = sqlite3.connect('data/history/recommendations.
 
 - Thay `max_size` trong `src/cache.py` để điều chỉnh bộ nhớ cache.
 - Tăng `n_iter` trong `scripts/train.py` để thử thêm lựa chọn hyperparameters.
+- Chạy `python scripts/calibrate_rules.py --apply` sau khi thay đổi điều kiện luật.
 
 ## 6. Troubleshooting
 
@@ -67,6 +68,8 @@ python -c "import sqlite3; conn = sqlite3.connect('data/history/recommendations.
 
 ```bash
 python scripts/train.py
+python scripts/calibrate_rules.py --apply
+python -m unittest discover -s tests -v
 $env:ADMIN_PASSWORD = "your-password"
-streamlit run app/main.py
+streamlit run app/Home.py
 ```

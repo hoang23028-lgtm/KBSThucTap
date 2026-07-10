@@ -12,7 +12,7 @@ Dự án cung cấp:
 
 ## Prerequisites
 
-- Python 3.9+ (khuyến nghị 3.10+)
+- Python 3.10+
 - Các thư viện trong `requirements.txt` (scikit-learn, pandas, streamlit, joblib,...)
 
 ## Quick Setup
@@ -23,7 +23,7 @@ Chạy các lệnh sau từ thư mục gốc của dự án:
 pip install -r requirements.txt
 python scripts/train.py               # huấn luyện và lưu model (nếu chưa có)
 $env:ADMIN_PASSWORD = "your-password" # Windows — bắt buộc cho trang Quản trị
-streamlit run app/main.py             # khởi động web UI
+streamlit run app/Home.py             # khởi động web UI
 ```
 
 > Database SQLite (`data/rules/rules.db`, `data/history/recommendations.db`) được tạo tự động khi chạy lần đầu. Nếu `rules.db` trống, hệ thống sẽ seed luật mặc định.
@@ -52,13 +52,17 @@ ThucTapTotNghiep/
 ├── app/                    # Streamlit app + pages + utils/charts
 ├── src/                    # Core: config, database, expert, hybrid, ml, cache
 │   ├── default_rules.py    # Luật mặc định (tách riêng)
+│   ├── rule_quality.py     # Đánh giá và hiệu chỉnh trọng số luật
 │   └── rule_utils.py       # Parse/chuẩn hóa luật
 ├── data/
 │   ├── raw/data.csv
 │   ├── rules/rules.db
 │   └── history/recommendations.db
 ├── models/random_forest.joblib
-├── scripts/                # train, analyze_rules_quality, ...
+├── scripts/                # Train, phân tích và hiệu chỉnh luật
+├── tests/                  # Kiểm thử hồi quy
+├── EXPERT_RULES.md         # Quy ước xây dựng luật
+├── RULESET_RESEARCH.md     # Cơ sở và kết quả đánh giá tập luật
 ├── requirements.txt
 └── README.md
 ```
@@ -66,36 +70,14 @@ ThucTapTotNghiep/
 ## Usage
 
 - Huấn luyện: `python scripts/train.py`
-- Chạy app: `streamlit run app/main.py`
+- Chạy app: `streamlit run app/Home.py`
 - Phân tích luật: `python scripts/analyze_rules_quality.py`
+- Hiệu chỉnh luật: `python scripts/calibrate_rules.py --apply`
 
-## Development
 
-- Thực hiện thay đổi trong `src/`, chạy test nhỏ bằng script trong `scripts/`.
-- Chức năng tự động "khôi phục luật mặc định" đã bị vô hiệu hóa trong giao diện quản trị. Nếu cần ghi đè, gọi `ExpertSystem().seed_default_rules()` thủ công (sao lưu `data/rules/rules.db` trước).
+## Contact
 
-## Verification
-
-```bash
-python -c "from src.expert_system import ExpertSystem; print(len(ExpertSystem().get_all_rules()), 'rules')"
-python -c "from src.ml_model import MajorClassifier; print(MajorClassifier.load().metrics)"
-python -m unittest discover -s tests -v
-python scripts/calibrate_rules.py          # báo cáo validation/test
-python scripts/calibrate_rules.py --apply  # hiệu chỉnh trọng số vào SQLite
-```
-
-Các giá trị hiển thị cho dự đoán là **điểm xếp hạng**, không phải xác suất đã
-hiệu chỉnh. Ứng dụng cảnh báo khi điểm đầu vào nằm ngoài miền dữ liệu huấn luyện.
-
-## Contributing
-
-- Vui lòng mở pull request cho các thay đổi chức năng.
-- Giữ style code nhất quán và cập nhật `README` nếu thay đổi cấu trúc.
-
-## License & Contact
-
-- License: (nếu cần) thêm file `LICENSE` ở root.
-- Liên hệ: chủ dự án trên GitHub: `https://github.com/hoang23028-lgtm/KBSThucTap`
+Repository: `https://github.com/hoang23028-lgtm/KBSThucTap`
 
 ---
-Last updated: 2026-07-02
+Last updated: 2026-07-09

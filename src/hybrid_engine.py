@@ -107,7 +107,7 @@ class HybridRecommendationEngine:
             "recommended_major": top_major,
             "recommended_major_vi": MAJOR_LABELS_VI.get(top_major, top_major),
             "confidence": final_proba[top_major],
-            "score_label": "Điểm kết hợp (chưa hiệu chỉnh xác suất)",
+            "score_label": "Điểm kết hợp chưa hiệu chỉnh xác suất",
             "ranking": [
                 {
                     "major": m,
@@ -162,8 +162,8 @@ class HybridRecommendationEngine:
         final_pct = final_proba.get(top_major, 0) * 100
 
         lines.append(
-            f"🤖 **AI (Random Forest)** dự đoán **{MAJOR_LABELS_VI.get(top_major, top_major)}** "
-            f"với điểm mô hình {ai_pct:.1f}% (chưa hiệu chỉnh xác suất)."
+            f"AI Random Forest dự đoán {MAJOR_LABELS_VI.get(top_major, top_major)} "
+            f"với điểm mô hình {ai_pct:.1f}%. Điểm này chưa hiệu chỉnh xác suất."
         )
 
         relevant_rules = [r for r in fired_rules if r["target_major"] == top_major]
@@ -171,24 +171,24 @@ class HybridRecommendationEngine:
             rule_names = ", ".join(f"Luật #{r['rule_id']}: {r['name']}" for r in relevant_rules)
             if expert_applied:
                 lines.append(
-                    f"📋 **Hệ chuyên gia** đồng thuận qua {len(relevant_rules)} luật "
-                    f"({rule_names}), điểm chuyên gia {ex_pct:.1f}% được dùng để hỗ trợ."
+                    f"Hệ chuyên gia đồng thuận qua {len(relevant_rules)} luật: "
+                    f"{rule_names}. Điểm chuyên gia {ex_pct:.1f}% được dùng để hỗ trợ."
                 )
             else:
                 lines.append(
-                    f"📋 Có {len(relevant_rules)} luật liên quan ({rule_names}) nhưng "
+                    f"Có {len(relevant_rules)} luật liên quan: {rule_names}. Tuy nhiên luật "
                     "không được trộn vì hệ chuyên gia không đồng thuận với dự đoán AI."
                 )
         else:
             lines.append(
-                f"📋 **Hệ chuyên gia** không kích hoạt luật trực tiếp cho ngành này (đóng góp {ex_pct:.1f}%)."
+                f"Hệ chuyên gia không kích hoạt luật trực tiếp cho ngành này. Đóng góp chuyên gia {ex_pct:.1f}%."
             )
 
         feat_desc = ", ".join(
-            f"{COURSE_LABELS_VI.get(c, c)} ({s:.0f}đ)" for c, s, _ in top_features
+            f"{COURSE_LABELS_VI.get(c, c)} {s:.0f} điểm" for c, s, _ in top_features
         )
         lines.append(
-            f"📊 Các môn có tầm quan trọng toàn cục cao trong Random Forest: {feat_desc}. "
+            f"Các môn có tầm quan trọng toàn cục cao trong Random Forest: {feat_desc}. "
             "Đây không phải mức đóng góp riêng cho dự đoán này."
         )
 
@@ -200,9 +200,9 @@ class HybridRecommendationEngine:
         else:
             method = "AI; luật chỉ dùng làm thông tin tham khảo do không đồng thuận"
         lines.append(
-            f"⚖️ **Kết quả ({method})**: **{final_pct:.1f}%** cho "
-            f"{MAJOR_LABELS_VI.get(top_major, top_major)} "
-            "(điểm xếp hạng, không phải xác suất đã hiệu chỉnh)."
+            f"Kết quả theo phương pháp {method}: {final_pct:.1f}% cho "
+            f"{MAJOR_LABELS_VI.get(top_major, top_major)}. "
+            "Đây là điểm xếp hạng, không phải xác suất đã hiệu chỉnh."
         )
 
         exclude_rules = [r for r in fired_rules if r["action_type"] == "exclude"]
@@ -210,7 +210,7 @@ class HybridRecommendationEngine:
             excluded = ", ".join(
                 MAJOR_LABELS_VI.get(r["target_major"], r["target_major"]) for r in exclude_rules
             )
-            lines.append(f"🚫 Các ngành bị loại trừ bởi luật chuyên gia: {excluded}.")
+            lines.append(f"Các ngành bị loại trừ bởi luật chuyên gia: {excluded}.")
 
         return lines
 

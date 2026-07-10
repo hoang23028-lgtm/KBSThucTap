@@ -2,18 +2,25 @@
 
 import utils  # noqa: F401
 
+import re
+
 import pandas as pd
 import streamlit as st
 
 from src.config import COURSE_LABELS_VI, COURSES, MAJOR_LABELS_VI
-from src.data_loader import load_raw_data
 from src.hybrid_engine import HybridRecommendationEngine
 from utils.charts import method_comparison_chart, recommendation_bar_chart
+from utils.ui import apply_theme, hero, result_panel, section_title
 
-st.set_page_config(page_title="Gợi ý chuyên ngành", page_icon="🎯", layout="wide")
+st.set_page_config(page_title="Gợi ý chuyên ngành", page_icon="", layout="wide")
 
-st.title("🎯 Gợi ý Chuyên ngành")
-st.caption("Nhập điểm các môn học cốt lõi để nhận gợi ý từ hệ thống lai AI + Chuyên gia")
+apply_theme()
+
+hero(
+    "Gợi ý chuyên ngành",
+    "Nhập điểm các môn học cốt lõi để hệ thống so sánh tín hiệu từ mô hình AI và luật chuyên gia.",
+    "Tư vấn học tập có giải thích",
+)
 
 
 @st.cache_resource
@@ -22,6 +29,15 @@ def get_engine():
 
 
 engine = get_engine()
+
+
+def clean_display_text(text: str) -> str:
+    """Loại bỏ icon và cụm trong ngoặc khi hiển thị giải thích."""
+    text = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", "", str(text))
+    text = re.sub(r"\([^()]*\)", "", text)
+    text = re.sub(r"\s{2,}", " ", text)
+    text = text.replace("**", "")
+    return text.strip()
 
 
 def render_score_inputs(default_scores: dict | None = None) -> dict:
@@ -43,21 +59,7 @@ def render_score_inputs(default_scores: dict | None = None) -> dict:
 
 
 with st.sidebar:
-    st.header("⚡ Tùy chọn nhanh")
-    st.markdown("**Tải mẫu từ dữ liệu**")
-    sample_id = st.text_input("Mã sinh viên mẫu", value="ST161400", help="VD: ST161400")
-    if st.button("Nạp điểm mẫu", use_container_width=True):
-        raw = load_raw_data()
-        sample = raw[raw["student_id"] == sample_id]
-        if sample.empty:
-            st.error(f"Không tìm thấy sinh viên {sample_id}")
-        else:
-            st.session_state["sample_scores"] = dict(zip(sample["course_name"], sample["score"]))
-            st.session_state["sample_gpa"] = sample["gpa"].iloc[0]
-            st.session_state["sample_major"] = sample["major"].iloc[0]
-            st.success(f"Đã nạp điểm của {sample_id}")
-
-    st.divider()
+    st.header("Thông tin phiên gợi ý")
     student_id = st.text_input("Mã sinh viên (tùy chọn)", value="", placeholder="VD: SV2024001")
     save_history = st.checkbox(
         "Lưu lịch sử gợi ý",
@@ -65,18 +67,10 @@ with st.sidebar:
         help="Chỉ bật khi sinh viên đồng ý lưu bộ điểm và kết quả.",
     )
 
-default = st.session_state.get("sample_scores")
-scores = render_score_inputs(default)
+section_title("Bảng điểm đầu vào")
+scores = render_score_inputs()
 
-if "sample_major" in st.session_state:
-    actual = st.session_state["sample_major"]
-    gpa = st.session_state.get("sample_gpa", "—")
-    st.info(
-        f"📌 Mẫu thực tế: **{MAJOR_LABELS_VI.get(actual, actual)}** | GPA: **{gpa}** "
-        f"(dùng để so sánh, không ảnh hưởng gợi ý)"
-    )
-
-if st.button("🔍 Phân tích & Gợi ý chuyên ngành", type="primary", use_container_width=True):
+if st.button("Phân tích và gợi ý chuyên ngành", type="primary", use_container_width=True):
     with st.spinner("Đang suy diễn (AI + Hệ chuyên gia)..."):
         try:
             result = engine.recommend(
@@ -104,9 +98,9 @@ if "last_result" in st.session_state:
 
     c1, c2, c3 = st.columns([2, 1, 1])
     with c1:
-        st.success(
-            f"### ✅ Gợi ý: {result['recommended_major_vi']}\n"
-            f"**Điểm xếp hạng:** {conf:.1f}%"
+        result_panel(
+            f" Gợi ý: {result['recommended_major_vi']}",
+            f"Điểm xếp hạng: {conf:.1f}%",
         )
     with c2:
         ai_top = MAJOR_LABELS_VI.get(result["ai_prediction"], result["ai_prediction"])
@@ -123,7 +117,7 @@ if "last_result" in st.session_state:
             ),
         )
 
-    tab1, tab2, tab3, tab4 = st.tabs(["📊 Biểu đồ", "💬 Giải thích XAI", "📋 Luật kích hoạt", "⚖️ So sánh phương pháp"])
+    tab1, tab2, tab3, tab4 = st.tabs(["Biểu đồ", "Giải thích XAI", "Luật kích hoạt", "So sánh phương pháp"])
 
     with tab1:
         st.plotly_chart(recommendation_bar_chart(result["ranking"]), use_container_width=True)
@@ -137,9 +131,9 @@ if "last_result" in st.session_state:
         st.dataframe(rank_df, use_container_width=True, hide_index=True)
 
     with tab2:
-        st.subheader("Giải thích kết quả (Explainable AI)")
+        st.subheader("Giải thích kết quả")
         for line in result["explanations"]:
-            st.markdown(line)
+            st.markdown(clean_display_text(line))
 
         st.subheader("Tầm quan trọng toàn cục của môn học")
         st.caption(
@@ -148,7 +142,7 @@ if "last_result" in st.session_state:
         for feat in result["top_features"]:
             st.progress(
                 min(feat["importance"], 1.0),
-                text=f"{feat['course_vi']}: {feat['score']:.0f}đ (importance: {feat['importance']:.3f})",
+                text=f"{feat['course_vi']}: {feat['score']:.0f} điểm · importance {feat['importance']:.3f}",
             )
 
     with tab3:
@@ -157,10 +151,10 @@ if "last_result" in st.session_state:
             st.warning("Không có luật chuyên gia nào được kích hoạt với bộ điểm này.")
         else:
             for rule in fired:
-                icon = "🚫" if rule["action_type"] == "exclude" else "✅"
                 action = "Loại trừ" if rule["action_type"] == "exclude" else f"Cộng +{rule['weight']*100:.0f}%"
+                prefix = "Loại trừ" if rule["action_type"] == "exclude" else "Kích hoạt"
                 st.markdown(
-                    f"{icon} **Luật #{rule['rule_id']} — {rule['name']}**\n\n"
+                    f"**{prefix}: Luật #{rule['rule_id']} — {rule['name']}**\n\n"
                     f"{rule['description']}\n\n"
                     f"→ {action} **{MAJOR_LABELS_VI.get(rule['target_major'], rule['target_major'])}**"
                 )
@@ -193,7 +187,7 @@ if "last_result" in st.session_state:
             st.table(pd.DataFrame(comp_data))
 
 st.divider()
-with st.expander("📜 Lịch sử gợi ý gần đây"):
+with st.expander("Lịch sử gợi ý gần đây"):
     history = engine.get_history(limit=10)
     if history:
         hist_df = pd.DataFrame(history)[
