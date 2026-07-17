@@ -15,6 +15,7 @@ from src.config import (
 from src.cache import prediction_cache
 from src.database import open_db
 from src.expert_system import ExpertSystem
+from src.formatting import format_number
 from src.ml_model import MajorClassifier
 
 
@@ -163,7 +164,7 @@ class HybridRecommendationEngine:
 
         lines.append(
             f"AI Random Forest dự đoán {MAJOR_LABELS_VI.get(top_major, top_major)} "
-            f"với điểm mô hình {ai_pct:.1f}%. Điểm này chưa hiệu chỉnh xác suất."
+            f"với điểm mô hình {format_number(ai_pct, 1)}%. Điểm này chưa hiệu chỉnh xác suất."
         )
 
         relevant_rules = [r for r in fired_rules if r["target_major"] == top_major]
@@ -172,7 +173,7 @@ class HybridRecommendationEngine:
             if expert_applied:
                 lines.append(
                     f"Hệ chuyên gia đồng thuận qua {len(relevant_rules)} luật: "
-                    f"{rule_names}. Điểm chuyên gia {ex_pct:.1f}% được dùng để hỗ trợ."
+                    f"{rule_names}. Điểm chuyên gia {format_number(ex_pct, 1)}% được dùng để hỗ trợ."
                 )
             else:
                 lines.append(
@@ -181,7 +182,7 @@ class HybridRecommendationEngine:
                 )
         else:
             lines.append(
-                f"Hệ chuyên gia không kích hoạt luật trực tiếp cho ngành này. Đóng góp chuyên gia {ex_pct:.1f}%."
+                f"Hệ chuyên gia không kích hoạt luật trực tiếp cho ngành này. Đóng góp chuyên gia {format_number(ex_pct, 1)}%."
             )
 
         feat_desc = ", ".join(
@@ -200,7 +201,7 @@ class HybridRecommendationEngine:
         else:
             method = "AI; luật chỉ dùng làm thông tin tham khảo do không đồng thuận"
         lines.append(
-            f"Kết quả theo phương pháp {method}: {final_pct:.1f}% cho "
+            f"Kết quả theo phương pháp {method}: {format_number(final_pct, 1)}% cho "
             f"{MAJOR_LABELS_VI.get(top_major, top_major)}. "
             "Đây là điểm xếp hạng, không phải xác suất đã hiệu chỉnh."
         )

@@ -62,7 +62,10 @@ COURSE_LABELS_VI = {
 }
 
 # Trọng số lai: AI vs Hệ chuyên gia
-HYBRID_AI_WEIGHT = 0.6
-HYBRID_EXPERT_WEIGHT = 0.4
+HYBRID_AI_WEIGHT = 0.4
+HYBRID_EXPERT_WEIGHT = 0.6
+
+if not abs(HYBRID_AI_WEIGHT + HYBRID_EXPERT_WEIGHT - 1.0) < 1e-9:
+    raise ValueError("Tổng trọng số AI và hệ chuyên gia phải bằng 1")
 
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")

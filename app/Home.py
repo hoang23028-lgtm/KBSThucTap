@@ -49,15 +49,31 @@ flow_col, note_col = st.columns([1.25, 0.75])
 with flow_col:
     st.markdown(
         """
-```mermaid
-flowchart LR
-    A[Nhập điểm môn học] --> B[Random Forest]
-    A --> C[Hệ chuyên gia SQLite]
-    B --> D[Bộ suy diễn lai]
-    C --> D
-    D --> E[Gợi ý + Giải thích XAI]
-```
-        """
+        <div class="kbs-flow" aria-label="Luồng xử lý của hệ thống">
+            <div class="kbs-flow-stage">
+                <span class="kbs-flow-label">Bước 1</span>
+                <strong>Nhập điểm môn học</strong>
+                <p>Kiểm tra và chuẩn hóa dữ liệu đầu vào.</p>
+            </div>
+            <div class="kbs-flow-stage">
+                <span class="kbs-flow-label">Bước 2</span>
+                <strong>Phân tích song song</strong>
+                <div class="kbs-flow-method">Random Forest</div>
+                <div class="kbs-flow-method">Hệ chuyên gia SQLite</div>
+            </div>
+            <div class="kbs-flow-stage">
+                <span class="kbs-flow-label">Bước 3</span>
+                <strong>Bộ suy diễn lai</strong>
+                <p>Kết hợp kết quả theo cơ chế đồng thuận.</p>
+            </div>
+            <div class="kbs-flow-stage kbs-flow-output">
+                <span class="kbs-flow-label">Bước 4</span>
+                <strong>Gợi ý chuyên ngành</strong>
+                <p>Trình bày kết quả và giải thích XAI.</p>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 with note_col:
     st.markdown("#### Vì sao dùng hệ lai?")

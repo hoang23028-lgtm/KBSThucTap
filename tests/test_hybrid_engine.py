@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from src.cache import prediction_cache
-from src.config import COURSES, MAJORS
+from src.config import COURSES, HYBRID_AI_WEIGHT, HYBRID_EXPERT_WEIGHT, MAJORS
 from src.hybrid_engine import HybridRecommendationEngine
 
 
@@ -36,6 +36,14 @@ class FakeExpert:
                 "weight": 0.2,
             }
         ]
+
+
+class AgreeingExpert:
+    def infer(self, scores):
+        proba = {major: 0.0 for major in MAJORS}
+        proba[MAJORS[0]] = 0.8
+        proba[MAJORS[1]] = 0.2
+        return proba, []
 
 
 class FakeHistory:
@@ -72,6 +80,19 @@ class HybridEngineTests(unittest.TestCase):
         self.engine.recommend(self.scores, student_id="A", save_history=True)
         self.engine.recommend(self.scores, student_id="B", save_history=True)
         self.assertEqual([row["student_id"] for row in self.history.rows], ["A", "B"])
+
+    def test_agreement_uses_configured_optimal_weights(self):
+        with patch("src.hybrid_engine.open_db", return_value=self.history):
+            engine = HybridRecommendationEngine(
+                classifier=FakeClassifier(), expert=AgreeingExpert()
+            )
+
+        result = engine.recommend(self.scores, save_history=False)
+        expected_top = HYBRID_AI_WEIGHT * 0.7 + HYBRID_EXPERT_WEIGHT * 0.8
+        self.assertTrue(result["expert_applied"])
+        self.assertAlmostEqual(result["final_proba"][MAJORS[0]], expected_top, places=4)
+        self.assertEqual(HYBRID_AI_WEIGHT, 0.4)
+        self.assertEqual(HYBRID_EXPERT_WEIGHT, 0.6)
 
 
 if __name__ == "__main__":

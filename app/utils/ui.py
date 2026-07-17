@@ -124,6 +124,34 @@ def apply_theme() -> None:
             color: #0f172a !important;
         }}
 
+        [data-testid="stMarkdownContainer"] code {{
+            padding: 0.12rem 0.36rem;
+            border-radius: 6px;
+            background: #e2e8f0 !important;
+            color: #0f172a !important;
+            -webkit-text-fill-color: #0f172a !important;
+        }}
+
+        [data-testid="stMarkdownContainer"] pre,
+        [data-testid="stCodeBlock"] {{
+            background: #f1f5f9 !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 12px !important;
+        }}
+
+        [data-testid="stMarkdownContainer"] pre code,
+        [data-testid="stCodeBlock"] code,
+        [data-testid="stCodeBlock"] pre {{
+            background: transparent !important;
+            color: #0f172a !important;
+            -webkit-text-fill-color: #0f172a !important;
+        }}
+
+        [data-testid="stCodeBlock"] button {{
+            color: #0f172a !important;
+            background: #ffffff !important;
+        }}
+
         div[data-testid="stExpander"] {{
             background: #ffffff;
             border: 1px solid rgba(148, 163, 184, 0.24);
@@ -131,6 +159,26 @@ def apply_theme() -> None:
 
         div[data-testid="stExpander"] * {{
             color: #0f172a !important;
+        }}
+
+        div[data-testid="stForm"] {{
+            background: #ffffff;
+            border-color: rgba(148, 163, 184, 0.35) !important;
+            border-radius: 18px;
+        }}
+
+        div[data-testid="stForm"] *,
+        div[data-testid="stCheckbox"] *,
+        div[data-testid="stToggle"] * {{
+            color: #0f172a !important;
+        }}
+
+        div[data-testid="stTextInput"] label,
+        div[data-testid="stTextArea"] label,
+        div[data-testid="stNumberInput"] label,
+        div[data-testid="stSelectbox"] label {{
+            color: #0f172a !important;
+            font-weight: 600;
         }}
 
         div[data-testid="stDataFrame"],
@@ -337,16 +385,91 @@ def apply_theme() -> None:
         .kbs-section-title {{
             display: flex;
             align-items: center;
-            gap: 0.6rem;
             margin: 1.2rem 0 0.7rem;
         }}
 
-        .kbs-section-title span {{
-            width: 0.72rem;
-            height: 0.72rem;
-            border-radius: 999px;
-            background: linear-gradient(135deg, var(--primary), var(--accent));
-            box-shadow: 0 0 0 0.38rem rgba(37, 99, 235, 0.10);
+        .kbs-flow {{
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.8rem;
+            padding: 1rem;
+            border-radius: 22px;
+            background: #ffffff;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            box-shadow: 0 16px 42px rgba(15, 23, 42, 0.07);
+        }}
+
+        .kbs-flow-stage {{
+            min-height: 10.5rem;
+            padding: 1rem;
+            border-radius: 16px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+        }}
+
+        .kbs-flow-stage,
+        .kbs-flow-stage * {{
+            color: #0f172a !important;
+        }}
+
+        .kbs-flow-stage strong {{
+            display: block;
+            margin: 0.45rem 0 0.35rem;
+            color: #1e3a8a !important;
+            font-size: 1rem;
+            line-height: 1.35;
+        }}
+
+        .kbs-flow-stage p {{
+            margin: 0;
+            color: #334155 !important;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }}
+
+        .kbs-flow-label {{
+            display: inline-block;
+            color: #1d4ed8 !important;
+            font-size: 0.76rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }}
+
+        .kbs-flow-method {{
+            margin-top: 0.42rem;
+            padding: 0.45rem 0.55rem;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1px solid #bfdbfe;
+            color: #1e3a8a !important;
+            font-size: 0.84rem;
+            font-weight: 700;
+        }}
+
+        .kbs-flow-output {{
+            background: #ecfdf5;
+            border-color: #a7f3d0;
+        }}
+
+        .kbs-flow-output strong {{
+            color: #065f46 !important;
+        }}
+
+        @media (max-width: 900px) {{
+            .kbs-flow {{
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }}
+        }}
+
+        @media (max-width: 560px) {{
+            .kbs-flow {{
+                grid-template-columns: 1fr;
+            }}
+
+            .kbs-flow-stage {{
+                min-height: auto;
+            }}
         }}
         </style>
         """,
@@ -382,7 +505,7 @@ def card(title: str, body: str, icon: str = "") -> None:
 
 def section_title(title: str) -> None:
     st.markdown(
-        f"""<div class="kbs-section-title"><span></span><h2>{html.escape(title)}</h2></div>""",
+        f"""<div class="kbs-section-title"><h2>{html.escape(title)}</h2></div>""",
         unsafe_allow_html=True,
     )
 

@@ -9,6 +9,7 @@ from streamlit.errors import StreamlitSecretNotFoundError
 
 from src.config import ADMIN_PASSWORD, COURSE_LABELS_VI, COURSES, MAJOR_LABELS_VI, MAJORS, ROOT_DIR, RULES_DB
 from src.expert_system import ExpertSystem, OPERATORS
+from src.formatting import format_number, format_percent
 from src.rule_utils import parse_conditions
 from utils.ui import apply_theme, hero, section_title
 
@@ -70,7 +71,7 @@ st.sidebar.metric("Tổng số luật", len(rules))
 active_count = sum(1 for r in rules if r.get("active", True))
 st.sidebar.metric("Luật đang bật", active_count)
 
-tab_list, tab_add, tab_search = st.tabs(["Danh sách luật", "Thêm luật mới", "Tìm kiếm"])
+tab_list, tab_add = st.tabs(["Danh sách luật", "Thêm luật mới"])
 
 with tab_list:
     section_title("Danh sách luật hiện tại")
@@ -86,14 +87,14 @@ with tab_list:
                 f"**Logic:** {rule.get('logic', 'AND')} | "
                 f"**Family:** `{rule.get('rule_family') or 'riêng lẻ'}` | "
                 f"**Ưu tiên:** {rule.get('priority', 0)} | "
-                f"**Trọng số:** {rule.get('weight', 0)}"
+                f"**Trọng số:** {format_number(rule.get('weight', 0), 3)}"
             )
             if rule.get("validation_support") is not None:
                 st.caption(
                     f"Validation: support={rule['validation_support']} · "
-                    f"precision={rule.get('validation_precision', 0)*100:.1f}% · "
-                    f"lift={rule.get('validation_lift', 0):.2f} · "
-                    f"quality={rule.get('quality_score', 0):.3f}"
+                    f"precision={format_percent(rule.get('validation_precision', 0))} · "
+                    f"lift={format_number(rule.get('validation_lift', 0), 2)} · "
+                    f"quality={format_number(rule.get('quality_score', 0), 3)}"
                 )
 
             conditions = parse_conditions(rule.get("conditions"))
@@ -101,7 +102,10 @@ with tab_list:
             for c in conditions:
                 if isinstance(c, dict):
                     course_vi = COURSE_LABELS_VI.get(c.get("course", ""), c.get("course", ""))
-                    cond_text.append(f"{course_vi} {c.get('operator', '')} {c.get('value', '')}")
+                    cond_text.append(
+                        f"{course_vi} {c.get('operator', '')} "
+                        f"{format_number(c.get('value', ''), 2)}"
+                    )
             joiner = " AND " if rule.get("logic", "AND") == "AND" else " OR "
             st.markdown("**Điều kiện:** " + joiner.join(cond_text))
 
@@ -158,6 +162,7 @@ with tab_list:
                     max_value=1.0,
                     value=float(edit_rule.get("weight", 0.1)),
                     step=0.01,
+                    format="%g",
                 )
                 logic = st.selectbox("Logic điều kiện", ["AND", "OR"], index=0 if edit_rule.get("logic", "AND") == "AND" else 1)
 
@@ -172,7 +177,7 @@ with tab_list:
                     key="edit_c1",
                 )
                 op1 = c2.selectbox("Toán tử 1", list(OPERATORS.keys()), index=list(OPERATORS.keys()).index(cond0.get("operator", ">=")), key="edit_o1")
-                val1 = c3.number_input("Ngưỡng 1", value=float(cond0.get("value", 70)), key="edit_v1")
+                val1 = c3.number_input("Ngưỡng 1", value=float(cond0.get("value", 70)), format="%g", key="edit_v1")
 
                 use_cond2 = st.checkbox("Thêm điều kiện 2", value=len(edit_rule.get("conditions", [])) > 1)
                 conditions = [{"course": course1, "operator": op1, "value": val1}]
@@ -187,7 +192,7 @@ with tab_list:
                         key="edit_c2",
                     )
                     op2 = c2.selectbox("Toán tử 2", list(OPERATORS.keys()), index=list(OPERATORS.keys()).index(cond1.get("operator", ">=")), key="edit_o2")
-                    val2 = c3.number_input("Ngưỡng 2", value=float(cond1.get("value", 70)), key="edit_v2")
+                    val2 = c3.number_input("Ngưỡng 2", value=float(cond1.get("value", 70)), format="%g", key="edit_v2")
                     conditions.append({"course": course2, "operator": op2, "value": val2})
 
                 if st.form_submit_button("Lưu thay đổi", type="primary"):
@@ -234,14 +239,14 @@ with tab_add:
             ["boost", "exclude"],
             format_func=lambda x: "Cộng điểm (boost)" if x == "boost" else "Loại trừ (exclude)",
         )
-        weight = st.number_input("Trọng số cộng (0–1)", min_value=0.0, max_value=1.0, value=0.12, step=0.01)
+        weight = st.number_input("Trọng số cộng (0–1)", min_value=0.0, max_value=1.0, value=0.12, step=0.01, format="%g")
         logic = st.selectbox("Logic", ["AND", "OR"])
 
         st.markdown("**Điều kiện**")
         c1, c2, c3 = st.columns(3)
         course1 = c1.selectbox("Môn học", COURSES, format_func=lambda c: COURSE_LABELS_VI.get(c, c), key="add_c1")
         op1 = c2.selectbox("Toán tử", list(OPERATORS.keys()), key="add_o1")
-        val1 = c3.number_input("Ngưỡng điểm", value=75.0, key="add_v1")
+        val1 = c3.number_input("Ngưỡng điểm", value=75.0, format="%g", key="add_v1")
 
         add_cond2 = st.checkbox("Thêm điều kiện thứ 2")
         conditions = [{"course": course1, "operator": op1, "value": val1}]
@@ -249,7 +254,7 @@ with tab_add:
             c1, c2, c3 = st.columns(3)
             course2 = c1.selectbox("Môn học 2", COURSES, format_func=lambda c: COURSE_LABELS_VI.get(c, c), key="add_c2")
             op2 = c2.selectbox("Toán tử 2", list(OPERATORS.keys()), key="add_o2")
-            val2 = c3.number_input("Ngưỡng 2", value=75.0, key="add_v2")
+            val2 = c3.number_input("Ngưỡng 2", value=75.0, format="%g", key="add_v2")
             conditions.append({"course": course2, "operator": op2, "value": val2})
 
         if st.form_submit_button("Thêm luật", type="primary"):
@@ -272,21 +277,5 @@ with tab_add:
                 st.rerun()
             else:
                 st.error(msg)
-
-with tab_search:
-    section_title("Tìm kiếm luật")
-    keyword = st.text_input("Từ khóa", placeholder="VD: Data Science, Mạng, loại trừ...")
-    if keyword:
-        found = expert.search_rules(keyword)
-        if found:
-            for r in found:
-                rid = r.get("doc_id") or r.get("id")
-                st.markdown(
-                    f"**#{rid} — {r['name']}** → "
-                    f"{MAJOR_LABELS_VI.get(r['target_major'], r['target_major'])} | "
-                    f"{r.get('description', '')}"
-                )
-        else:
-            st.info("Không tìm thấy luật phù hợp.")
 
 st.divider()

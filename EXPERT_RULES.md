@@ -2,8 +2,7 @@
 
 ## 1. Phạm vi
 
-Tài liệu này là hợp đồng nghiệp vụ cho tầng hệ chuyên gia. Nguồn luật mặc định nằm
-ở `src/default_rules.py`; dữ liệu vận hành nằm ở `data/rules/rules.db`.
+Nguồn luật mặc định nằm ở `src/default_rules.py`; dữ liệu vận hành nằm ở `data/rules/rules.db`.
 
 Hệ thống hỗ trợ 7 chuyên ngành, 14 môn học, hai hành động `boost` và `exclude`,
 và hai phép nối điều kiện `AND`/`OR`.
@@ -24,9 +23,9 @@ Mỗi luật phải có:
 - `priority`: luật cạnh tranh dùng độ ưu tiên cao hơn luật tổng quát.
 
 Các trường `validation_support`, `validation_precision`, `validation_lift` và
-`quality_score` do `scripts/calibrate_rules.py` quản lý, không nhập thủ công.
+`quality_score` do `scripts/calibrate_rules.py` quản lý.
 
-Tên môn phải lấy nguyên văn từ `src.config.COURSES`. Điểm và ngưỡng luôn thuộc
+Tên môn lấy từ `src.config.COURSES`. Điểm và ngưỡng luôn thuộc
 đoạn 0–100. Toán tử hợp lệ: `>=`, `>`, `<=`, `<`, `==`.
 
 ## 3. Nguyên tắc thiết kế tri thức
@@ -54,7 +53,7 @@ Tên môn phải lấy nguyên văn từ `src.config.COURSES`. Điểm và ngư�
 - Luật `exclude` được áp dụng sau toàn bộ luật `boost`, không phụ thuộc thứ tự.
 - Điểm chuyên gia được chuẩn hóa khi có bằng chứng; nếu không có luật thì trả
   toàn bộ 0 và abstain.
-- Chỉ trộn 60% AI + 40% chuyên gia khi hai tầng đồng thuận; nếu không, giữ kết
+- Chỉ trộn 40% AI + 60% chuyên gia khi hai tầng đồng thuận; nếu không, giữ kết
   quả AI và dùng luật như thông tin tham khảo.
 
 ## 5. Quy trình thêm hoặc sửa luật
@@ -68,8 +67,11 @@ Tên môn phải lấy nguyên văn từ `src.config.COURSES`. Điểm và ngư�
 5. Kiểm thử điểm ngay dưới, đúng bằng và ngay trên mỗi ngưỡng.
 6. So sánh AI-only, expert-only và hybrid trên tập đánh giá trước khi phát hành.
 7. Sao lưu `rules.db` trước thao tác seed vì seed sẽ thay toàn bộ tập luật.
-8. Chạy `python scripts/calibrate_rules.py --apply` sau khi thay điều kiện. Script
-   chỉ dùng validation để tính trọng số; test chỉ dùng để báo cáo cuối.
+8. Chạy `python scripts/calibrate_rules.py --apply` sau khi thay điều kiện. Script chỉ dùng validation để tính trọng số; test chỉ dùng để báo cáo cuối.
+
+Trang quản trị hiện có hai tab: `Danh sách luật` và `Thêm luật mới`. Thao tác sửa,
+xóa và bật/tắt nằm trong từng luật ở tab danh sách. Giao diện không cung cấp tìm kiếm;
+phân tích chất lượng và hiệu chỉnh trọng số được thực hiện bằng script CLI.
 
 ## 6. Tiêu chí hoàn thành
 
@@ -90,3 +92,5 @@ Tên môn phải lấy nguyên văn từ `src.config.COURSES`. Điểm và ngư�
 - Mọi thay đổi schema hoặc serialization phải đọc được dữ liệu cũ hoặc có script
   migration rõ ràng.
 - Không commit mật khẩu quản trị, lịch sử sinh viên hoặc dữ liệu nhận dạng mới.
+- Không huấn luyện model từ trang quản trị hoặc Dashboard; khi cần tái tạo artifact,
+  dùng `python scripts/train.py` và đánh giá lại trước khi phát hành.

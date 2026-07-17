@@ -7,6 +7,7 @@ import plotly.graph_objects as go
 
 from src.config import COURSE_LABELS_VI, COURSES, MAJOR_LABELS_VI, MAJORS
 from src.data_loader import pivot_student_scores
+from src.formatting import format_number
 
 COLORWAY = ["#2563eb", "#06b6d4", "#16a34a", "#f59e0b", "#8b5cf6", "#ef4444", "#0f766e"]
 
@@ -98,7 +99,7 @@ def score_heatmap(df: pd.DataFrame) -> go.Figure:
             x=labels,
             y=["Điểm TB"],
             colorscale="Blues",
-            text=[[f"{v:.1f}" for v in means.values]],
+            text=[[format_number(v, 1) for v in means.values]],
             texttemplate="%{text}",
             showscale=True,
         )

@@ -5,8 +5,8 @@ import utils  # noqa: F401
 import streamlit as st
 
 from src.config import COURSE_LABELS_VI, MAJOR_LABELS_VI, MODELS_DIR
-from src.cache import prediction_cache
 from src.data_loader import get_dataset_summary, load_raw_data
+from src.formatting import format_number, format_percent
 from src.ml_model import MajorClassifier
 from utils.charts import (
     confusion_matrix_chart,
@@ -48,8 +48,8 @@ section_title("Tổng quan dữ liệu")
 m1, m2, m3, m4 = st.columns(4)
 m1.metric("Số sinh viên", summary["total_students"])
 m2.metric("Bản ghi điểm", f"{summary['total_records']:,}")
-m3.metric("GPA trung bình", summary["gpa_mean"])
-m4.metric("Độ lệch GPA", summary["gpa_std"])
+m3.metric("GPA trung bình", format_number(summary["gpa_mean"], 2))
+m4.metric("Độ lệch GPA", format_number(summary["gpa_std"], 2))
 
 tab_data, tab_model = st.tabs(["Phân tích dữ liệu", "Đánh giá mô hình"])
 
@@ -71,7 +71,10 @@ with tab_data:
 
     section_title("Điểm trung bình theo môn")
     score_rows = [
-        {"Môn học": COURSE_LABELS_VI.get(k, k), "Điểm TB": v}
+        {
+            "Môn học": COURSE_LABELS_VI.get(k, k),
+            "Điểm TB": format_number(v, 2),
+        }
         for k, v in summary["score_mean_by_course"].items()
     ]
     st.dataframe(score_rows, use_container_width=True, hide_index=True)
@@ -83,10 +86,10 @@ with tab_model:
     else:
         c1, c2, c3, c4 = st.columns(4)
         cv_metric = metrics.get("cv_metric", "không xác định").replace("_", "-")
-        c1.metric("Accuracy", f"{metrics.get('accuracy', 0)*100:.1f}%")
-        c2.metric("F1-macro", f"{metrics.get('f1_macro', 0)*100:.1f}%")
-        c3.metric(f"CV {cv_metric}", f"{metrics.get('cv_mean', 0)*100:.1f}%")
-        c4.metric("CV Std", f"±{metrics.get('cv_std', 0)*100:.2f}%")
+        c1.metric("Accuracy", format_percent(metrics.get("accuracy", 0)))
+        c2.metric("F1-macro", format_percent(metrics.get("f1_macro", 0)))
+        c3.metric(f"CV {cv_metric}", format_percent(metrics.get("cv_mean", 0)))
+        c4.metric("CV Std", f"±{format_percent(metrics.get('cv_std', 0), 2)}")
 
         st.markdown(
             f"- Tập huấn luyện: **{metrics.get('train_size', '—')}** mẫu\n"
@@ -128,30 +131,9 @@ with tab_model:
 
         section_title("Tổng quan đánh giá mô hình")
         st.markdown(
-            f"- CV {cv_metric} trung bình: **{metrics.get('cv_mean', 0)*100:.1f}%**\n"
-            f"- Độ lệch CV: **±{metrics.get('cv_std', 0)*100:.2f}%**\n"
-            f"- Accuracy trên test set: **{metrics.get('accuracy', 0)*100:.1f}%**\n"
-            f"- F1-macro trên test set: **{metrics.get('f1_macro', 0)*100:.1f}%**\n"
-            f"- Log loss: **{metrics.get('log_loss', '—')}**"
+            f"- CV {cv_metric} trung bình: **{format_percent(metrics.get('cv_mean', 0))}**\n"
+            f"- Độ lệch CV: **±{format_percent(metrics.get('cv_std', 0), 2)}**\n"
+            f"- Accuracy trên test set: **{format_percent(metrics.get('accuracy', 0))}**\n"
+            f"- F1-macro trên test set: **{format_percent(metrics.get('f1_macro', 0))}**\n"
+            f"- Log loss: **{format_number(metrics.get('log_loss', '—'), 4)}**"
         )
-
-    st.divider()
-    can_retrain = bool(st.session_state.get("admin_authenticated"))
-    if not can_retrain:
-        st.info("Đăng nhập tại trang Quản trị luật để được phép huấn luyện lại mô hình.")
-    if st.button(
-        "Huấn luyện lại mô hình",
-        type="secondary",
-        disabled=not can_retrain,
-    ):
-        with st.spinner("Đang huấn luyện Random Forest..."):
-            new_clf = MajorClassifier()
-            new_metrics = new_clf.train()
-            new_clf.save()
-            prediction_cache.clear()
-            st.cache_resource.clear()
-            st.success(
-                f"Huấn luyện xong! Accuracy: {new_metrics['accuracy']*100:.1f}% | "
-                f"F1: {new_metrics['f1_macro']*100:.1f}%"
-            )
-            st.rerun()

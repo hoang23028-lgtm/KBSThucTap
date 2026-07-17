@@ -1,7 +1,5 @@
 # Khảo sát và nâng cấp tập luật chuyên gia
 
-Ngày khảo sát: 2026-07-09
-Phiên bản tập luật: `2026.07`
 
 ## Phương pháp hiệu chỉnh
 
@@ -82,8 +80,23 @@ mẫu. `Weight` là trọng số sau hiệu chỉnh; luật không đạt qualit
 - Coverage toàn bộ: 67,04%.
 - Expert accuracy khi có bằng chứng: 88,33% (trước cơ chế: 85,83%).
 - Riêng Network–IoT–Database: coverage 72,0%, accuracy khi có bằng chứng 87,04%.
-- AI và Hybrid cùng đạt 96,65%; luật không làm giảm accuracy của AI.
+- Trong thử nghiệm tỷ lệ 60/20/20, cấu hình 40% AI / 60% chuyên gia đạt Accuracy
+  94,41%, F1-macro 94,49%, log loss 0,3398 và Brier 0,1473 trên test. Vì chỉ trộn khi
+  hai tầng đồng thuận, nhãn đứng đầu không đổi so với AI-only trong thử nghiệm này.
 
 Các luật cạnh tranh trên test đạt precision 86,7% cho Network, 100% cho Database
 và 100% cho IoT. Đây vẫn là kiểm chứng nội bộ; cần một khóa sinh viên mới để có
 đánh giá ngoài mẫu hoàn toàn độc lập.
+
+## Phân biệt các giao thức đánh giá
+
+- Metrics `96,65%` hiển thị trên Dashboard thuộc model artifact được huấn luyện và đánh
+  giá theo split phân tầng 80/20 với `random_state=42`.
+- Thử nghiệm chọn tỷ lệ hybrid dùng split 60/20/20: train để huấn luyện AI, validation
+  để chọn tỷ lệ và test chỉ để báo cáo cuối. Vì giao thức khác nhau, không so sánh trực
+  tiếp hai giá trị accuracy.
+- Cấu hình triển khai hiện tại là 40% AI / 60% chuyên gia khi hai tầng cùng chọn một
+  chuyên ngành đứng đầu. Khi không đồng thuận hoặc hệ chuyên gia không có bằng chứng,
+  hệ thống giữ nguyên kết quả AI.
+- Dashboard hiện ở chế độ chỉ đọc; việc huấn luyện model chỉ thực hiện bằng
+  `python scripts/train.py`.

@@ -1,6 +1,6 @@
 ﻿# Quickstart
 
-Hướng dẫn nhanh để chạy ứng dụng (train → run).
+Hướng dẫn nhanh để chạy ứng dụng.
 
 ## Prerequisites
 
@@ -11,7 +11,10 @@ Hướng dẫn nhanh để chạy ứng dụng (train → run).
 pip install -r requirements.txt
 ```
 
-## 1. Huấn luyện mô hình (nếu chưa có)
+## 1. Chuẩn bị mô hình
+
+Repository đã có `models/random_forest.joblib`. Chỉ chạy lệnh sau khi model chưa tồn
+tại hoặc khi chủ động muốn huấn luyện và ghi đè artifact:
 
 ```bash
 python scripts/train.py
@@ -22,6 +25,8 @@ Kết quả:
 - Cập nhật `models/random_forest.joblib`
 - In ra best hyperparameters và metrics
 - Khởi tạo `data/rules/rules.db` nếu chưa tồn tại
+
+Dashboard chỉ hiển thị kết quả đánh giá và không có chức năng huấn luyện lại mô hình.
 
 ## 2. Cấu hình mật khẩu quản trị
 
@@ -36,6 +41,8 @@ Hoặc tạo `.streamlit/secrets.toml`:
 ADMIN_PASSWORD = "your-password"
 ```
 
+`.streamlit/secrets.toml` đã được `.gitignore` loại trừ và không được commit.
+
 ## 3. Chạy ứng dụng Streamlit
 
 ```bash
@@ -43,6 +50,14 @@ streamlit run app/Home.py
 ```
 
 > Luôn chạy từ thư mục gốc để `src` được import chính xác.
+
+Các trang chính:
+
+- `Home`: tổng quan và luồng xử lý.
+- `Recommendation`: nhập điểm và xem giải thích kết quả.
+- `Dashboard`: xem dữ liệu và đánh giá model ở chế độ chỉ đọc.
+- `Rule Management`: sau khi đăng nhập, chỉ có `Danh sách luật` và `Thêm luật mới`;
+  không có tab tìm kiếm.
 
 ## 4. Kiểm tra database
 
@@ -57,6 +72,7 @@ python -c "import sqlite3; conn = sqlite3.connect('data/history/recommendations.
 - Thay `max_size` trong `src/cache.py` để điều chỉnh bộ nhớ cache.
 - Tăng `n_iter` trong `scripts/train.py` để thử thêm lựa chọn hyperparameters.
 - Chạy `python scripts/calibrate_rules.py --apply` sau khi thay đổi điều kiện luật.
+- Chạy `python scripts/evaluate_hybrid_weights.py` để tái lập thử nghiệm tỷ lệ AI/chuyên gia.
 
 ## 6. Troubleshooting
 
@@ -66,9 +82,10 @@ python -c "import sqlite3; conn = sqlite3.connect('data/history/recommendations.
 
 ## 7. Commands summary
 
-```bash
+```powershell
 python scripts/train.py
 python scripts/calibrate_rules.py --apply
+python scripts/evaluate_hybrid_weights.py
 python -m unittest discover -s tests -v
 $env:ADMIN_PASSWORD = "your-password"
 streamlit run app/Home.py

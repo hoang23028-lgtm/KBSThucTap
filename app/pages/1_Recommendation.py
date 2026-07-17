@@ -8,6 +8,7 @@ import pandas as pd
 import streamlit as st
 
 from src.config import COURSE_LABELS_VI, COURSES, MAJOR_LABELS_VI
+from src.formatting import format_number, format_percent
 from src.hybrid_engine import HybridRecommendationEngine
 from utils.charts import method_comparison_chart, recommendation_bar_chart
 from utils.ui import apply_theme, hero, result_panel, section_title
@@ -53,6 +54,7 @@ def render_score_inputs(default_scores: dict | None = None) -> dict:
                 max_value=100.0,
                 value=float(default_scores.get(course, 75.0)),
                 step=0.5,
+                format="%g",
                 key=f"score_{course}",
             )
     return scores
@@ -100,7 +102,7 @@ if "last_result" in st.session_state:
     with c1:
         result_panel(
             f" Gợi ý: {result['recommended_major_vi']}",
-            f"Điểm xếp hạng: {conf:.1f}%",
+            f"Điểm xếp hạng: {format_number(conf, 1)}%",
         )
     with c2:
         ai_top = MAJOR_LABELS_VI.get(result["ai_prediction"], result["ai_prediction"])
@@ -125,9 +127,9 @@ if "last_result" in st.session_state:
         rank_df = pd.DataFrame(result["ranking"])
         rank_df = rank_df[["major_vi", "final_score", "ai_score", "expert_score"]]
         rank_df.columns = ["Chuyên ngành", "Lai", "AI", "Chuyên gia"]
-        rank_df["Lai"] = (rank_df["Lai"] * 100).round(1).astype(str) + "%"
-        rank_df["AI"] = (rank_df["AI"] * 100).round(1).astype(str) + "%"
-        rank_df["Chuyên gia"] = (rank_df["Chuyên gia"] * 100).round(1).astype(str) + "%"
+        rank_df["Lai"] = rank_df["Lai"].map(format_percent)
+        rank_df["AI"] = rank_df["AI"].map(format_percent)
+        rank_df["Chuyên gia"] = rank_df["Chuyên gia"].map(format_percent)
         st.dataframe(rank_df, use_container_width=True, hide_index=True)
 
     with tab2:
@@ -142,7 +144,10 @@ if "last_result" in st.session_state:
         for feat in result["top_features"]:
             st.progress(
                 min(feat["importance"], 1.0),
-                text=f"{feat['course_vi']}: {feat['score']:.0f} điểm · importance {feat['importance']:.3f}",
+                text=(
+                    f"{feat['course_vi']}: {format_number(feat['score'], 1)} điểm · "
+                    f"importance {format_number(feat['importance'], 3)}"
+                ),
             )
 
     with tab3:
@@ -196,7 +201,7 @@ with st.expander("Lịch sử gợi ý gần đây"):
         hist_df["recommended_major"] = hist_df["recommended_major"].map(
             lambda m: MAJOR_LABELS_VI.get(m, m)
         )
-        hist_df["confidence"] = (hist_df["confidence"] * 100).round(1).astype(str) + "%"
+        hist_df["confidence"] = hist_df["confidence"].map(format_percent)
         hist_df.columns = ["Thời gian", "Mã SV", "Gợi ý", "Điểm xếp hạng"]
         st.dataframe(hist_df, use_container_width=True, hide_index=True)
     else:
