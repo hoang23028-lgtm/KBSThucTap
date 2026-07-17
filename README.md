@@ -135,10 +135,6 @@ Thử nghiệm sử dụng split phân tầng cố định `60/20/20` với `ran
 
 Tỷ lệ được chọn trên validation là **40% AI / 60% hệ chuyên gia trong các trường hợp đồng thuận**. Trên test, tỷ lệ này đạt Accuracy 94,41%, F1-macro 94,49%, log loss 0,3398, multiclass Brier 0,1473 và top-3 accuracy 99,44%.
 
-So với tỷ lệ cũ 60% AI / 40% chuyên gia, chuyên ngành đứng đầu không thay đổi, nhưng log loss giảm từ 0,3600 xuống 0,3398 và Brier giảm từ 0,1510 xuống 0,1473. Tỷ lệ 100% chuyên gia trong vùng đồng thuận không được chọn dù validation log loss thấp, vì Brier xấu hơn và test log loss tăng mạnh do phân phối điểm chuyên gia thưa, có nhiều lớp nhận điểm bằng 0.
-
-Kết quả này là đánh giá nội bộ trên một split cố định, chưa thay thế kiểm thử trên khóa sinh viên độc lập. Ứng dụng hiện được cấu hình 40% AI / 60% chuyên gia trong vùng đồng thuận theo kết quả này. Các metrics `96,65%` của model artifact trên Dashboard dùng split 80/20 của quy trình huấn luyện model, nên không được so sánh trực tiếp với kết quả 60/20/20 trong bảng trên.
-
 ## Contact
 
 Repository: `https://github.com/hoang23028-lgtm/KBSThucTap`
