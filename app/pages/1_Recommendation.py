@@ -93,9 +93,6 @@ if "last_result" in st.session_state:
     comparison = st.session_state.get("last_comparison", {})
 
     st.divider()
-    for warning in result.get("input_warnings", []):
-        st.warning(warning)
-
     st.subheader("Top 3 chuyên ngành có điểm xếp hạng cao nhất")
     top_three = result.get("top_recommendations", result["ranking"][:3])
     result_columns = st.columns(3)
@@ -118,8 +115,6 @@ if "last_result" in st.session_state:
     st.caption(f"Chỉ AI: {ai_top} · Chỉ chuyên gia: {expert_top}")
     if result.get("evidence_status") == "moderate":
         st.info(f"Mức bằng chứng: Trung bình. {result['evidence_message']}")
-    else:
-        st.warning(f"Mức bằng chứng: Yếu. {result.get('evidence_message', '')}")
     st.caption(
         "Điểm số phản ánh mức tương đồng với dữ liệu lịch sử, không chứng minh đây là ngành phù hợp nhất. "
         "Quyết định cần kết hợp sở thích, giá trị nghề nghiệp, điều kiện học tập và trao đổi với cố vấn."
@@ -158,9 +153,7 @@ if "last_result" in st.session_state:
 
     with tab3:
         fired = result["fired_rules"]
-        if not fired:
-            st.warning("Không có luật chuyên gia nào được kích hoạt với bộ điểm này.")
-        else:
+        if fired:
             for rule in fired:
                 action = "Loại trừ" if rule["action_type"] == "exclude" else f"Cộng +{rule['weight']*100:.0f}%"
                 prefix = "Loại trừ" if rule["action_type"] == "exclude" else "Kích hoạt"

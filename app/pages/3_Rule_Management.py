@@ -46,7 +46,6 @@ def check_admin() -> bool:
 
     if st.session_state.get("admin_authenticated"):
         return True
-    st.warning("Khu vực quản trị — yêu cầu xác thực")
     pwd = st.text_input("Mật khẩu quản trị", type="password")
     if st.button("Đăng nhập"):
         if compare_digest(pwd, password):

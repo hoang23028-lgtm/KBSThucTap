@@ -81,9 +81,7 @@ with tab_data:
 
 with tab_model:
     metrics = clf.metrics
-    if not metrics:
-        st.warning("Mô hình chưa có metrics. Chạy: `python scripts/train.py`")
-    else:
+    if metrics:
         c1, c2, c3, c4 = st.columns(4)
         cv_metric = metrics.get("cv_metric", "không xác định").replace("_", "-")
         c1.metric("Accuracy", format_percent(metrics.get("accuracy", 0)))
