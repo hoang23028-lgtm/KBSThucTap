@@ -6,7 +6,6 @@ from typing import Any
 
 from src.config import (
     COURSE_LABELS_VI,
-    HISTORY_DB,
     HYBRID_AI_WEIGHT,
     HYBRID_EXPERT_WEIGHT,
     MAJOR_LABELS_VI,
@@ -28,7 +27,7 @@ class HybridRecommendationEngine:
         self.classifier = classifier or MajorClassifier.load()
         self.expert = expert or ExpertSystem()
         
-        self.history_db = open_db(HISTORY_DB)
+        self.history_db = open_db(rules=False)
 
     def _combine(
         self,
@@ -92,6 +91,23 @@ class HybridRecommendationEngine:
 
         ranked = sorted(final_proba.items(), key=lambda x: x[1], reverse=True)
         top_major = ranked[0][0]
+        ranking_margin = ranked[0][1] - ranked[1][1]
+        evidence_status = (
+            "moderate"
+            if expert_applied and ranking_margin >= 0.05
+            else "weak"
+        )
+        top_recommendations = [
+            {
+                "rank": index,
+                "major": major,
+                "major_vi": MAJOR_LABELS_VI.get(major, major),
+                "final_score": final_proba[major],
+                "ai_score": ai_proba.get(major, 0),
+                "expert_score": expert_proba.get(major, 0),
+            }
+            for index, (major, _) in enumerate(ranked[:3], start=1)
+        ]
         top_features = self.classifier.get_top_features(scores, top_n=3)
 
         explanations = self._build_explanations(
@@ -108,6 +124,14 @@ class HybridRecommendationEngine:
             "recommended_major": top_major,
             "recommended_major_vi": MAJOR_LABELS_VI.get(top_major, top_major),
             "confidence": final_proba[top_major],
+            "ranking_margin": round(ranking_margin, 4),
+            "evidence_status": evidence_status,
+            "evidence_message": (
+                "AI và ít nhất một luật đã đạt chuẩn cùng đồng thuận; vẫn cần đối chiếu sở thích và mục tiêu nghề nghiệp."
+                if evidence_status == "moderate"
+                else "Bằng chứng chưa đủ để kết luận một ngành duy nhất; chỉ sử dụng Top-3 làm danh sách trao đổi với cố vấn."
+            ),
+            "top_recommendations": top_recommendations,
             "score_label": "Điểm kết hợp chưa hiệu chỉnh xác suất",
             "ranking": [
                 {
@@ -216,7 +240,7 @@ class HybridRecommendationEngine:
         return lines
 
     def _save_history(self, student_id: str, scores: dict, result: dict) -> None:
-        """Lưu lịch sử gợi ý vào SQLite history database."""
+        """Lưu lịch sử gợi ý vào database đã cấu hình."""
         self.history_db.insert(
             {
                 "student_id": student_id,

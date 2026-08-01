@@ -2,7 +2,8 @@
 
 ## 1. Phạm vi
 
-Nguồn luật mặc định nằm ở `src/default_rules.py`; dữ liệu vận hành nằm ở `data/rules/rules.db`.
+Nguồn luật mặc định nằm ở `src/default_rules.py`; dữ liệu vận hành nằm trên Supabase PostgreSQL khi
+có `DATABASE_URL`, hoặc `data/rules/rules.db` trong chế độ local.
 
 Hệ thống hỗ trợ 7 chuyên ngành, 14 môn học, hai hành động `boost` và `exclude`,
 và hai phép nối điều kiện `AND`/`OR`.
@@ -59,15 +60,15 @@ Tên môn lấy từ `src.config.COURSES`. Điểm và ngưỡng luôn thuộc
 ## 5. Quy trình thêm hoặc sửa luật
 
 1. Đề xuất căn cứ nghiệp vụ, nhóm sinh viên mục tiêu và tác động mong muốn.
-2. Thêm/sửa luật mặc định hoặc dùng trang quản trị; không sửa SQLite bằng tay.
+2. Thêm/sửa luật mặc định hoặc dùng trang quản trị; không sửa database bằng tay.
 3. Chạy `python scripts/analyze_rules_quality.py`.
 4. Ghi nhận tối thiểu: số mẫu khớp, precision của ngành đích, độ phủ và các ngành
    cạnh tranh. Không kích hoạt luật khi không có mẫu khớp hoặc mẫu quá ít để kết
    luận mà chưa được chuyên gia duyệt.
 5. Kiểm thử điểm ngay dưới, đúng bằng và ngay trên mỗi ngưỡng.
 6. So sánh AI-only, expert-only và hybrid trên tập đánh giá trước khi phát hành.
-7. Sao lưu `rules.db` trước thao tác seed vì seed sẽ thay toàn bộ tập luật.
-8. Chạy `python scripts/calibrate_rules.py --apply` sau khi thay điều kiện. Script chỉ dùng validation để tính trọng số; test chỉ dùng để báo cáo cuối.
+7. Sao lưu bảng `rules` hoặc `rules.db` trước thao tác seed vì seed sẽ thay toàn bộ tập luật.
+8. Chạy `python scripts/calibrate_rules.py --apply` sau khi thay điều kiện. Trọng số được tính trên validation; test dùng để chặn luật thiếu ổn định trước khi kích hoạt.
 
 Trang quản trị hiện có hai tab: `Danh sách luật` và `Thêm luật mới`. Thao tác sửa,
 xóa và bật/tắt nằm trong từng luật ở tab danh sách. Giao diện không cung cấp tìm kiếm;
@@ -76,7 +77,12 @@ phân tích chất lượng và hiệu chỉnh trọng số được thực hi�
 ## 6. Tiêu chí hoàn thành
 
 - Luật vượt qua `ExpertSystem.validate_rule`.
-- Điều kiện đọc lại từ SQLite giống dữ liệu đầu vào, không bị JSON hóa hai lần.
+- Validation và test support đều từ 20 sinh viên.
+- Validation và test precision đều từ 60%.
+- Validation lift từ 1,5 và chênh lệch precision validation/test không quá 15 điểm phần trăm.
+- Luật mới hoặc luật vừa sửa luôn ở trạng thái chờ; chỉ script hiệu chỉnh mới có thể xác nhận chất lượng.
+- Giao diện không cho bật luật chưa đạt chuẩn và hệ suy diễn từ chối thao tác bật từ mã nguồn.
+- Điều kiện đọc lại từ PostgreSQL/SQLite giống dữ liệu đầu vào, không bị JSON hóa hai lần.
 - Luật kích hoạt đúng với `AND`/`OR` và các toán tử biên.
 - Không làm giảm F1-macro của hệ lai ngoài ngưỡng đã thống nhất.
 - Lời giải thích hiển thị đúng luật, ngành, hành động và trọng số.

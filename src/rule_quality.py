@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
-import math
 from typing import Iterable
 
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
+from src.config import (
+    RULE_MAX_PRECISION_GAP,
+    RULE_MIN_LIFT,
+    RULE_MIN_PRECISION,
+    RULE_MIN_SUPPORT,
+)
 from src.expert_system import OPERATORS
 
 
@@ -87,21 +92,35 @@ def calibrated_weight(
 def calibrate_rules(
     rules: Iterable[dict],
     validation: pd.DataFrame,
+    test: pd.DataFrame | None = None,
     *,
-    min_support: int = 5,
-    min_precision: float = 0.60,
+    min_support: int = RULE_MIN_SUPPORT,
+    min_precision: float = RULE_MIN_PRECISION,
+    min_lift: float = RULE_MIN_LIFT,
+    max_precision_gap: float = RULE_MAX_PRECISION_GAP,
 ) -> list[dict]:
-    """Tính metadata và trạng thái đề xuất chỉ từ validation split."""
+    """Chỉ bật luật ổn định trên cả validation và test."""
     calibrated = []
     for rule in rules:
         metrics = rule_metrics(rule, validation)
+        test_metrics = rule_metrics(rule, test) if test is not None else None
         base_rate = float(
             (validation["major"] == rule["target_major"]).mean()
         )
         weight, quality = calibrated_weight(metrics, base_rate)
+        precision_gap = (
+            abs(float(metrics["precision"]) - float(test_metrics["precision"]))
+            if test_metrics is not None
+            else 1.0
+        )
         enough_evidence = (
             metrics["support"] >= min_support
             and metrics["precision"] >= min_precision
+            and metrics["lift"] >= min_lift
+            and test_metrics is not None
+            and test_metrics["support"] >= min_support
+            and test_metrics["precision"] >= min_precision
+            and precision_gap <= max_precision_gap
         )
         calibrated.append(
             {
@@ -112,6 +131,14 @@ def calibrate_rules(
                 "validation_support": metrics["support"],
                 "validation_precision": round(float(metrics["precision"]), 4),
                 "validation_lift": round(float(metrics["lift"]), 4),
+                "test_support": test_metrics["support"] if test_metrics else None,
+                "test_precision": (
+                    round(float(test_metrics["precision"]), 4)
+                    if test_metrics
+                    else None
+                ),
+                "precision_gap": round(precision_gap, 4),
+                "quality_passed": bool(enough_evidence),
                 "quality_score": quality,
             }
         )

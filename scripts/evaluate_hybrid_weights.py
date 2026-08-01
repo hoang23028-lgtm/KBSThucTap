@@ -14,6 +14,7 @@ import _bootstrap  # noqa: F401
 
 from src.config import COURSES, MAJORS, MODELS_DIR
 from src.data_loader import load_raw_data, pivot_student_scores
+from src.evaluation import multiclass_brier, multiclass_log_loss
 from src.expert_system import ExpertSystem
 from src.rule_quality import stratified_rule_splits
 
@@ -70,23 +71,6 @@ def expert_matrix(expert: ExpertSystem, frame) -> tuple[np.ndarray, np.ndarray]:
     return np.vstack(rows), np.asarray(coverage, dtype=bool)
 
 
-def multiclass_brier(y_true: np.ndarray, probabilities: np.ndarray) -> float:
-    label_to_index = {label: index for index, label in enumerate(MAJORS)}
-    one_hot = np.zeros_like(probabilities)
-    for row_index, label in enumerate(y_true):
-        one_hot[row_index, label_to_index[label]] = 1.0
-    return float(np.mean(np.sum((probabilities - one_hot) ** 2, axis=1)))
-
-
-def multiclass_log_loss(y_true: np.ndarray, probabilities: np.ndarray) -> float:
-    """Log loss với thứ tự cột cố định theo MAJORS."""
-    label_to_index = {label: index for index, label in enumerate(MAJORS)}
-    true_columns = np.asarray([label_to_index[label] for label in y_true])
-    true_scores = probabilities[np.arange(len(y_true)), true_columns]
-    epsilon = np.finfo(float).eps
-    return float(-np.mean(np.log(np.clip(true_scores, epsilon, 1 - epsilon))))
-
-
 def evaluate(
     split_name: str,
     y_true: np.ndarray,
@@ -113,8 +97,8 @@ def evaluate(
         expert_weight=expert_weight,
         accuracy=float(accuracy_score(y_true, predictions)),
         f1_macro=float(f1_score(y_true, predictions, labels=MAJORS, average="macro")),
-        log_loss=multiclass_log_loss(y_true, combined),
-        brier_multiclass=multiclass_brier(y_true, combined),
+        log_loss=multiclass_log_loss(y_true, combined, MAJORS),
+        brier_multiclass=multiclass_brier(y_true, combined, MAJORS),
         top3_accuracy=float(np.mean(top3_hits)),
         expert_coverage=float(np.mean(coverage)),
         agreement_rate=float(np.mean(agreements)),

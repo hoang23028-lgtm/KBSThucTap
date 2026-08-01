@@ -1,6 +1,6 @@
 """Bộ luật chuyên gia mặc định, đối chiếu ACM/IEEE và dữ liệu nội bộ."""
 
-RULESET_VERSION = "2026.07"
+RULESET_VERSION = "2026.08"
 
 
 def _rule(
@@ -211,11 +211,16 @@ def default_rules() -> list[dict]:
             active=False,
         ),
         _rule(
-            "IoT - Kết nối và CSDL nổi trội",
-            "Mạng máy tính >= 82 VÀ CSDL >= 85 → phân biệt IoT với Mạng/CSDL đơn ngành",
+            "IoT - Lập trình, dữ liệu và kết nối",
+            "Lập trình >= 70 VÀ CSDL >= 80 VÀ Mạng máy tính >= 82 → tăng Internet vạn vật",
             [
+                {
+                    "course": "Algorithm and Programming",
+                    "operator": ">=",
+                    "value": 70,
+                },
+                {"course": "Database Technology", "operator": ">=", "value": 80},
                 {"course": "Computer Networks", "operator": ">=", "value": 82},
-                {"course": "Database Technology", "operator": ">=", "value": 85},
             ],
             "INTERNET OF THINGS",
             0.10,
@@ -224,19 +229,19 @@ def default_rules() -> list[dict]:
         ),
         _rule(
             "SE - Nền tảng phát triển phần mềm",
-            "Lập trình >= 85 VÀ OOP >= 82 VÀ Thiết kế chương trình >= 75 → tăng Kỹ thuật Phần mềm",
+            "Lập trình >= 84 VÀ OOP >= 84 VÀ Thiết kế chương trình >= 72 → tăng Kỹ thuật Phần mềm",
             [
                 {
                     "course": "Algorithm and Programming",
                     "operator": ">=",
-                    "value": 85,
+                    "value": 84,
                 },
                 {
                     "course": "Object Oriented Programming",
                     "operator": ">=",
-                    "value": 82,
+                    "value": 84,
                 },
-                {"course": "Program Design Methods", "operator": ">=", "value": 75},
+                {"course": "Program Design Methods", "operator": ">=", "value": 72},
             ],
             "SOFTWARE ENGINEERING",
             0.16,

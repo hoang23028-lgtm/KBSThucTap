@@ -1,4 +1,4 @@
-"""Quản trị tập luật hệ chuyên gia (SQLite CRUD)."""
+"""Quản trị tập luật hệ chuyên gia."""
 
 from secrets import compare_digest
 
@@ -7,7 +7,7 @@ import utils  # noqa: F401
 import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
 
-from src.config import ADMIN_PASSWORD, COURSE_LABELS_VI, COURSES, MAJOR_LABELS_VI, MAJORS, ROOT_DIR, RULES_DB
+from src.config import ADMIN_PASSWORD, COURSE_LABELS_VI, COURSES, MAJOR_LABELS_VI, MAJORS
 from src.expert_system import ExpertSystem, OPERATORS
 from src.formatting import format_number, format_percent
 from src.rule_utils import parse_conditions
@@ -19,7 +19,7 @@ apply_theme()
 
 hero(
     "Quản trị tập luật chuyên gia",
-    "Quản lý luật suy diễn lưu trong SQLite: thêm, sửa, bật/tắt và kiểm tra chất lượng luật mà không cần sửa mã nguồn.",
+    "Quản lý luật suy diễn: thêm, sửa, bật/tắt và kiểm tra chất lượng luật mà không cần sửa mã nguồn.",
     "Expert Rule Management",
 )
 
@@ -96,6 +96,12 @@ with tab_list:
                     f"lift={format_number(rule.get('validation_lift', 0), 2)} · "
                     f"quality={format_number(rule.get('quality_score', 0), 3)}"
                 )
+                st.caption(
+                    f"Test: support={rule.get('test_support', '—')} · "
+                    f"precision={format_percent(rule.get('test_precision', 0))} · "
+                    f"precision gap={format_percent(rule.get('precision_gap', 0))} · "
+                    f"chuẩn chất lượng={'Đạt' if rule.get('quality_passed') else 'Không đạt'}"
+                )
 
             conditions = parse_conditions(rule.get("conditions"))
             cond_text = []
@@ -111,7 +117,13 @@ with tab_list:
 
             c1, c2, c3 = st.columns(3)
             with c1:
-                new_active = st.toggle("Kích hoạt", value=rule.get("active", True), key=f"toggle_{rid}")
+                new_active = st.toggle(
+                    "Kích hoạt",
+                    value=rule.get("active", True),
+                    key=f"toggle_{rid}",
+                    disabled=not rule.get("quality_passed", False),
+                    help="Chỉ luật đạt chuẩn validation/test mới được kích hoạt.",
+                )
                 if new_active != rule.get("active", True):
                     expert.toggle_rule(rid, new_active)
                     st.rerun()

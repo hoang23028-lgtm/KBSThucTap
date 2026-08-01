@@ -6,7 +6,7 @@ from collections import Counter
 
 from src.data_loader import load_raw_data, pivot_student_scores
 from src.expert_system import ExpertSystem
-from src.rule_utils import parse_conditions
+from src.rule_quality import rule_mask
 
 raw = load_raw_data()
 pivot = pivot_student_scores(raw)
@@ -14,35 +14,7 @@ expert = ExpertSystem()
 rules = expert.get_all_rules()
 
 for rule in rules:
-    conds = parse_conditions(rule["conditions"])
-    masks = []
-    for cond in conds:
-        course = cond["course"]
-        op = cond["operator"]
-        val = cond["value"]
-        if op == ">=":
-            masks.append(pivot[course] >= val)
-        elif op == ">":
-            masks.append(pivot[course] > val)
-        elif op == "<=":
-            masks.append(pivot[course] <= val)
-        elif op == "<":
-            masks.append(pivot[course] < val)
-        elif op == "==":
-            masks.append(pivot[course] == val)
-
-    if not masks:
-        matched = pivot.iloc[0:0]
-    elif rule.get("logic", "AND") == "OR":
-        mask = masks[0]
-        for item in masks[1:]:
-            mask = mask | item
-        matched = pivot[mask]
-    else:
-        mask = masks[0]
-        for item in masks[1:]:
-            mask = mask & item
-        matched = pivot[mask]
+    matched = pivot[rule_mask(rule, pivot)]
     counts = Counter(matched["major"])
     total = len(matched)
     target_count = counts[rule["target_major"]]
@@ -52,5 +24,6 @@ for rule in rules:
         f"total={total}, target_count={target_count}, ratio={ratio:.3f}"
     )
     print("  top majors", counts.most_common(5))
-    print("  conds", conds)
+    print("  active", rule["active"])
+    print("  conds", rule["conditions"])
     print()

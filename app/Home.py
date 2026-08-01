@@ -59,7 +59,7 @@ with flow_col:
                 <span class="kbs-flow-label">Bước 2</span>
                 <strong>Phân tích song song</strong>
                 <div class="kbs-flow-method">Random Forest</div>
-                <div class="kbs-flow-method">Hệ chuyên gia SQLite</div>
+                <div class="kbs-flow-method">Hệ chuyên gia PostgreSQL</div>
             </div>
             <div class="kbs-flow-stage">
                 <span class="kbs-flow-label">Bước 3</span>

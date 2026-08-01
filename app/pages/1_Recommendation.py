@@ -93,31 +93,37 @@ if "last_result" in st.session_state:
     comparison = st.session_state.get("last_comparison", {})
 
     st.divider()
-    top = result["recommended_major"]
-    conf = result["confidence"] * 100
     for warning in result.get("input_warnings", []):
         st.warning(warning)
 
-    c1, c2, c3 = st.columns([2, 1, 1])
-    with c1:
-        result_panel(
-            f" Gợi ý: {result['recommended_major_vi']}",
-            f"Điểm xếp hạng: {format_number(conf, 1)}%",
-        )
-    with c2:
-        ai_top = MAJOR_LABELS_VI.get(result["ai_prediction"], result["ai_prediction"])
-        st.metric("Chỉ AI", ai_top)
-    with c3:
-        st.metric(
-            "Chỉ chuyên gia",
-            (
-                MAJOR_LABELS_VI.get(
-                    comparison["expert_only"], comparison["expert_only"]
-                )
-                if comparison.get("expert_only")
-                else "Không đủ bằng chứng"
-            ),
-        )
+    st.subheader("Top 3 chuyên ngành có điểm xếp hạng cao nhất")
+    top_three = result.get("top_recommendations", result["ranking"][:3])
+    result_columns = st.columns(3)
+    for index, (column, recommendation) in enumerate(
+        zip(result_columns, top_three), start=1
+    ):
+        with column:
+            result_panel(
+                f"Hạng {index}: {recommendation['major_vi']}",
+                "Điểm xếp hạng: "
+                f"{format_percent(recommendation['final_score'], 1)}",
+            )
+
+    ai_top = MAJOR_LABELS_VI.get(result["ai_prediction"], result["ai_prediction"])
+    expert_top = (
+        MAJOR_LABELS_VI.get(comparison["expert_only"], comparison["expert_only"])
+        if comparison.get("expert_only")
+        else "Không đủ bằng chứng"
+    )
+    st.caption(f"Chỉ AI: {ai_top} · Chỉ chuyên gia: {expert_top}")
+    if result.get("evidence_status") == "moderate":
+        st.info(f"Mức bằng chứng: Trung bình. {result['evidence_message']}")
+    else:
+        st.warning(f"Mức bằng chứng: Yếu. {result.get('evidence_message', '')}")
+    st.caption(
+        "Điểm số phản ánh mức tương đồng với dữ liệu lịch sử, không chứng minh đây là ngành phù hợp nhất. "
+        "Quyết định cần kết hợp sở thích, giá trị nghề nghiệp, điều kiện học tập và trao đổi với cố vấn."
+    )
 
     tab1, tab2, tab3, tab4 = st.tabs(["Biểu đồ", "Giải thích XAI", "Luật kích hoạt", "So sánh phương pháp"])
 

@@ -43,6 +43,14 @@ ADMIN_PASSWORD = "your-password"
 
 `.streamlit/secrets.toml` đã được `.gitignore` loại trừ và không được commit.
 
+Để dùng Supabase thay SQLite, thêm URI Session pooler:
+
+```toml
+DATABASE_URL = "postgresql://postgres.PROJECT_REF:PASSWORD@HOST.pooler.supabase.com:5432/postgres"
+```
+
+Xem quy trình đầy đủ trong `docs/SUPABASE_DEPLOYMENT.md`.
+
 ## 3. Chạy ứng dụng Streamlit
 
 ```bash
@@ -73,6 +81,7 @@ python -c "import sqlite3; conn = sqlite3.connect('data/history/recommendations.
 - Tăng `n_iter` trong `scripts/train.py` để thử thêm lựa chọn hyperparameters.
 - Chạy `python scripts/calibrate_rules.py --apply` sau khi thay đổi điều kiện luật.
 - Chạy `python scripts/evaluate_hybrid_weights.py` để tái lập thử nghiệm tỷ lệ AI/chuyên gia.
+- Chạy `python scripts/compare_models.py` để tái lập thử nghiệm Logistic Regression và XGBoost.
 
 ## 6. Troubleshooting
 
@@ -86,7 +95,9 @@ python -c "import sqlite3; conn = sqlite3.connect('data/history/recommendations.
 python scripts/train.py
 python scripts/calibrate_rules.py --apply
 python scripts/evaluate_hybrid_weights.py
-python -m unittest discover -s tests -v
+python scripts/compare_models.py
+python scripts/migrate_to_supabase.py
+python -m pytest -q
 $env:ADMIN_PASSWORD = "your-password"
 streamlit run app/Home.py
 ```

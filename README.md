@@ -6,7 +6,7 @@ Mô tả ngắn: dự án kết hợp một lớp Expert System và một mô h�
 
 Dự án cung cấp:
 
-- Một engine chuyên gia lưu trữ luật trong SQLite và suy diễn.
+- Một engine chuyên gia lưu trữ luật trong Supabase PostgreSQL, có SQLite fallback khi chạy local.
 - Một mô hình máy học được huấn luyện với hyperparameter tuning.
 - Một hybrid engine kết hợp đầu ra của hai thành phần trên.
 - Giao diện Streamlit để nhập điểm, xem kết quả, đánh giá mô hình và quản trị luật.
@@ -14,7 +14,7 @@ Dự án cung cấp:
 ## Chức năng giao diện hiện tại
 
 - **Home:** giới thiệu hệ thống, luồng xử lý và các chuyên ngành được hỗ trợ.
-- **Recommendation:** nhập 14 điểm môn học, nhận xếp hạng chuyên ngành, giải thích XAI,
+- **Recommendation:** nhập 14 điểm môn học, nhận Top-3 ngành có điểm xếp hạng cao nhất, giải thích XAI,
   luật được kích hoạt và so sánh AI/chuyên gia/hybrid.
 - **Dashboard:** xem dữ liệu, metrics, feature importance, ma trận nhầm lẫn và báo cáo
   phân loại. Dashboard chỉ đọc, không cung cấp chức năng huấn luyện lại mô hình.
@@ -38,7 +38,8 @@ $env:ADMIN_PASSWORD = "your-password" # Windows — bắt buộc cho trang Quả
 streamlit run app/Home.py             # khởi động web UI
 ```
 
-> Database SQLite (`data/rules/rules.db`, `data/history/recommendations.db`) được tạo tự động khi chạy lần đầu. Nếu `rules.db` trống, hệ thống sẽ seed luật mặc định.
+> Khi có `DATABASE_URL`, ứng dụng dùng Supabase PostgreSQL. Nếu không, hai database SQLite local được
+> tạo tự động; bảng `rules` trống sẽ được seed bằng luật mặc định.
 
 ### Mật khẩu quản trị
 
@@ -55,7 +56,7 @@ Không commit `.streamlit/secrets.toml`; đường dẫn này đã được khai
 | Thành phần | Công nghệ | Vai trò |
 |---|---|---|
 | AI Layer | Random Forest | Dự đoán chuyên ngành từ dữ liệu điểm số |
-| Expert Layer | SQLite + Rule Engine | Quản lý luật, suy diễn và giải thích gợi ý |
+| Expert Layer | Supabase PostgreSQL + Rule Engine | Quản lý luật, suy diễn và giải thích gợi ý |
 | Hybrid Engine | Kết hợp Expert + ML | So sánh và trộn kết quả đề xuất |
 | Giao diện | Streamlit | Nhập điểm, dashboard, quản trị luật |
 
@@ -74,10 +75,10 @@ ThucTapTotNghiep/
 │   ├── rules/rules.db
 │   └── history/recommendations.db
 ├── models/random_forest.joblib
-├── scripts/                # Train, phân tích luật, hiệu chỉnh và đánh giá tỷ lệ lai
+├── scripts/                # Huấn luyện, hiệu chỉnh và các thí nghiệm
+├── supabase/schema.sql     # Schema PostgreSQL cho Supabase
 ├── tests/                  # Kiểm thử hồi quy
-├── EXPERT_RULES.md         # Quy ước xây dựng luật
-├── RULESET_RESEARCH.md     # Cơ sở và kết quả đánh giá tập luật
+├── docs/                   # Toàn bộ tài liệu và báo cáo, trừ README
 ├── requirements.txt
 └── README.md
 ```
@@ -89,6 +90,13 @@ ThucTapTotNghiep/
 - Phân tích luật: `python scripts/analyze_rules_quality.py`
 - Hiệu chỉnh luật: `python scripts/calibrate_rules.py --apply`
 - Đánh giá tỷ lệ lai: `python scripts/evaluate_hybrid_weights.py`
+- So sánh Logistic Regression và XGBoost: `python scripts/compare_models.py`
+- Migrate SQLite sang Supabase: `python scripts/migrate_to_supabase.py --apply`
+
+Tài liệu chính: [thống kê dữ liệu](docs/DATASET_STATISTICS.md),
+[hệ luật](docs/EXPERT_RULES.md), [phân tích luật](docs/RULE_DATA_ANALYSIS.md) và
+[so sánh mô hình](docs/MODEL_COMPARISON.md). Cấu hình database được mô tả tại
+[SUPABASE_DEPLOYMENT.md](docs/SUPABASE_DEPLOYMENT.md).
 
 Việc huấn luyện và ghi đè `models/random_forest.joblib` chỉ thực hiện bằng script CLI;
 giao diện Dashboard không thay đổi model.
@@ -101,39 +109,21 @@ Thử nghiệm sử dụng split phân tầng cố định `60/20/20` với `ran
 - Validation: 179 sinh viên, dùng để chọn tỷ lệ.
 - Test: 179 sinh viên, chỉ dùng để báo cáo kết quả cuối.
 - Random Forest được huấn luyện lại trên train bằng bộ `best_params` đang lưu trong model artifact.
-- Hệ chuyên gia sử dụng tập luật hiện tại trong `data/rules/rules.db`.
+- Hệ chuyên gia sử dụng tập luật trong database đang cấu hình.
 - Chỉ trộn điểm khi hệ chuyên gia có bằng chứng và cùng chuyên ngành đứng đầu với AI. Khi không đồng thuận, kết quả giữ nguyên 100% AI.
 - Tiêu chí chọn tỷ lệ là multiclass Brier score trên validation; log loss dùng làm tiêu chí phụ. Cả hai chỉ số đều càng thấp càng tốt.
 
-Độ bao phủ của hệ chuyên gia là 59,22% trên validation và 67,04% trên test. Tỷ lệ AI và hệ chuyên gia đồng thuận lần lượt là 53,63% và 59,22%.
+Độ bao phủ của hệ chuyên gia là 64,25% trên validation và 70,39% trên test. Tỷ lệ AI và hệ chuyên gia đồng thuận lần lượt là 56,98% và 62,01%.
 
 | AI / Chuyên gia | Val F1 | Val Log loss | Val Brier | Test Accuracy | Test F1 | Test Log loss | Test Brier |
 |---:|---:|---:|---:|---:|---:|---:|---:|
 | 100 / 0 | 0,9944 | 0,3949 | 0,1650 | 0,9441 | 0,9449 | 0,4127 | 0,1759 |
-| 95 / 5 | 0,9944 | 0,3885 | 0,1611 | 0,9441 | 0,9449 | 0,4051 | 0,1715 |
-| 90 / 10 | 0,9944 | 0,3825 | 0,1576 | 0,9441 | 0,9449 | 0,3978 | 0,1675 |
-| 85 / 15 | 0,9944 | 0,3767 | 0,1544 | 0,9441 | 0,9449 | 0,3908 | 0,1639 |
-| 80 / 20 | 0,9944 | 0,3712 | 0,1516 | 0,9441 | 0,9449 | 0,3841 | 0,1606 |
-| 75 / 25 | 0,9944 | 0,3659 | 0,1491 | 0,9441 | 0,9449 | 0,3777 | 0,1576 |
-| 70 / 30 | 0,9944 | 0,3608 | 0,1470 | 0,9441 | 0,9449 | 0,3716 | 0,1551 |
-| 65 / 35 | 0,9944 | 0,3560 | 0,1453 | 0,9441 | 0,9449 | 0,3657 | 0,1529 |
-| 60 / 40 | 0,9944 | 0,3513 | 0,1439 | 0,9441 | 0,9449 | 0,3600 | 0,1510 |
-| 55 / 45 | 0,9944 | 0,3469 | 0,1428 | 0,9441 | 0,9449 | 0,3546 | 0,1495 |
-| 50 / 50 | 0,9944 | 0,3426 | 0,1421 | 0,9441 | 0,9449 | 0,3494 | 0,1484 |
-| 45 / 55 | 0,9944 | 0,3385 | 0,1418 | 0,9441 | 0,9449 | 0,3445 | 0,1477 |
-| **40 / 60** | **0,9944** | **0,3346** | **0,1417** | **0,9441** | **0,9449** | **0,3398** | **0,1473** |
-| 35 / 65 | 0,9944 | 0,3308 | 0,1421 | 0,9441 | 0,9449 | 0,3354 | 0,1472 |
-| 30 / 70 | 0,9944 | 0,3272 | 0,1428 | 0,9441 | 0,9449 | 0,3312 | 0,1475 |
-| 25 / 75 | 0,9944 | 0,3238 | 0,1439 | 0,9441 | 0,9449 | 0,3274 | 0,1482 |
-| 20 / 80 | 0,9944 | 0,3205 | 0,1453 | 0,9441 | 0,9449 | 0,3239 | 0,1492 |
-| 15 / 85 | 0,9944 | 0,3174 | 0,1470 | 0,9441 | 0,9449 | 0,3210 | 0,1506 |
-| 10 / 90 | 0,9944 | 0,3145 | 0,1491 | 0,9441 | 0,9449 | 0,3189 | 0,1524 |
-| 5 / 95 | 0,9944 | 0,3117 | 0,1516 | 0,9441 | 0,9449 | 0,3185 | 0,1545 |
-| 0 / 100 | 0,9944 | 0,3091 | 0,1544 | 0,9441 | 0,9449 | 0,4929 | 0,1570 |
+| 60 / 40 | 0,9944 | 0,3428 | 0,1386 | 0,9441 | 0,9449 | 0,3660 | 0,1557 |
+| **40 / 60** | **0,9944** | **0,3233** | **0,1354** | **0,9441** | **0,9449** | **0,3503** | **0,1558** |
 
 ### Kết luận
 
-Tỷ lệ được chọn trên validation là **40% AI / 60% hệ chuyên gia trong các trường hợp đồng thuận**. Trên test, tỷ lệ này đạt Accuracy 94,41%, F1-macro 94,49%, log loss 0,3398, multiclass Brier 0,1473 và top-3 accuracy 99,44%.
+Tỷ lệ được chọn trên validation là **40% AI / 60% hệ chuyên gia trong các trường hợp đồng thuận**. Trên test, tỷ lệ này đạt Accuracy 94,41%, F1-macro 94,49%, log loss 0,3503, multiclass Brier 0,1558 và top-3 accuracy 99,44%.
 
 ## Contact
 
