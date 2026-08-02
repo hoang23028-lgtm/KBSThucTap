@@ -1,130 +1,82 @@
-# Hệ thống Gợi ý Chuyên ngành CNTT
+# Hệ thống gợi ý chuyên ngành CNTT
 
-Mô tả ngắn: dự án kết hợp một lớp Expert System và một mô hình Random Forest để gợi ý chuyên ngành cho sinh viên dựa trên điểm các môn học.
+Hệ thống xếp hạng **Top-3 trong 7 chuyên ngành** từ điểm **14 môn học**. Kết quả kết hợp Random Forest và hệ luật chuyên gia, có giải thích và lưu lịch sử tùy chọn trên Supabase.
 
-## Overview
+## Công nghệ
 
-Dự án cung cấp:
+| Lớp | Công nghệ | Vai trò |
+|---|---|---|
+| Frontend | Next.js 16, React 19, Tailwind CSS 4, shadcn/ui, Recharts | Tư vấn, dashboard, quản trị luật |
+| API | FastAPI | Cung cấp dự đoán, thống kê và CRUD luật |
+| AI | Random Forest | Xếp hạng 7 chuyên ngành |
+| Chuyên gia | Rule Engine | Đối chiếu các luật đã qua kiểm định |
+| Dữ liệu | Supabase PostgreSQL, SQLite fallback | Luật và lịch sử gợi ý |
 
-- Một engine chuyên gia lưu trữ luật trong Supabase PostgreSQL, có SQLite fallback khi chạy local.
-- Một mô hình máy học được huấn luyện với hyperparameter tuning.
-- Một hybrid engine kết hợp đầu ra của hai thành phần trên.
-- Giao diện Streamlit để nhập điểm, xem kết quả, đánh giá mô hình và quản trị luật.
+Giao diện Streamlit cũ trong `app/` vẫn được giữ làm phương án dự phòng.
 
-## Chức năng giao diện hiện tại
+## Chạy bản mới
 
-- **Home:** giới thiệu hệ thống, luồng xử lý và các chuyên ngành được hỗ trợ.
-- **Recommendation:** nhập 14 điểm môn học, nhận Top-3 ngành có điểm xếp hạng cao nhất, giải thích XAI,
-  luật được kích hoạt và so sánh AI/chuyên gia/hybrid.
-- **Dashboard:** xem dữ liệu, metrics, feature importance, ma trận nhầm lẫn và báo cáo
-  phân loại. Dashboard chỉ đọc, không cung cấp chức năng huấn luyện lại mô hình.
-- **Rule Management:** yêu cầu mật khẩu quản trị; gồm hai tab `Danh sách luật` và
-  `Thêm luật mới`. Quản trị viên có thể thêm, sửa, xóa và bật/tắt luật; giao diện không
-  có chức năng tìm kiếm.
-
-## Prerequisites
-
-- Python 3.10+
-- Các thư viện trong `requirements.txt` (scikit-learn, pandas, streamlit, joblib,...)
-
-## Quick Setup
-
-Chạy các lệnh sau từ thư mục gốc của dự án:
+Yêu cầu: Python 3.11+, Node.js 20+.
 
 ```powershell
 pip install -r requirements.txt
-python scripts/train.py               # huấn luyện và lưu model (nếu chưa có)
-$env:ADMIN_PASSWORD = "your-password" # Windows — bắt buộc cho trang Quản trị
-streamlit run app/Home.py             # khởi động web UI
+python -m uvicorn backend.main:app --reload --port 8000
 ```
 
-> Khi có `DATABASE_URL`, ứng dụng dùng Supabase PostgreSQL. Nếu không, hai database SQLite local được
-> tạo tự động; bảng `rules` trống sẽ được seed bằng luật mặc định.
+Mở terminal thứ hai:
 
-### Mật khẩu quản trị
-
-Trang **Quản trị luật** yêu cầu `ADMIN_PASSWORD` qua biến môi trường (xem `.env.example`) hoặc `.streamlit/secrets.toml`:
-
-```toml
-ADMIN_PASSWORD = "your-password"
+```powershell
+Set-Location frontend
+Copy-Item .env.example .env.local
+npm install
+npm run dev
 ```
 
-Không commit `.streamlit/secrets.toml`; đường dẫn này đã được khai báo trong `.gitignore`.
+Truy cập `http://localhost:3000`. API và tài liệu OpenAPI ở `http://localhost:8000/docs`.
 
-## Architecture
+Biến môi trường backend:
 
-| Thành phần | Công nghệ | Vai trò |
-|---|---|---|
-| AI Layer | Random Forest | Dự đoán chuyên ngành từ dữ liệu điểm số |
-| Expert Layer | Supabase PostgreSQL + Rule Engine | Quản lý luật, suy diễn và giải thích gợi ý |
-| Hybrid Engine | Kết hợp Expert + ML | So sánh và trộn kết quả đề xuất |
-| Giao diện | Streamlit | Nhập điểm, dashboard, quản trị luật |
+```env
+DATABASE_URL=postgresql://...
+ADMIN_PASSWORD=mat-khau-rieng
+CORS_ORIGINS=http://localhost:3000
+```
 
-## Project Structure
+Không commit mật khẩu hoặc chuỗi kết nối thật.
+
+## Kiểm thử
+
+```powershell
+python -m pytest -q
+python -m ruff check src backend tests scripts
+Set-Location frontend
+npm run lint
+npx tsc --noEmit
+npm run build
+```
+
+## Cấu trúc chính
 
 ```text
-ThucTapTotNghiep/
-├── app/                    # Streamlit app + pages + utils/charts
-├── src/                    # Core: config, database, expert, hybrid, ml, cache
-│   ├── default_rules.py    # Luật mặc định (tách riêng)
-│   ├── formatting.py       # Định dạng số dùng chung cho giao diện
-│   ├── rule_quality.py     # Đánh giá và hiệu chỉnh trọng số luật
-│   └── rule_utils.py       # Parse/chuẩn hóa luật
-├── data/
-│   ├── raw/data.csv
-│   ├── rules/rules.db
-│   └── history/recommendations.db
-├── models/random_forest.joblib
-├── scripts/                # Huấn luyện, hiệu chỉnh và các thí nghiệm
-├── supabase/schema.sql     # Schema PostgreSQL cho Supabase
-├── tests/                  # Kiểm thử hồi quy
-├── docs/                   # Toàn bộ tài liệu và báo cáo, trừ README
-├── requirements.txt
-└── README.md
+backend/          FastAPI
+frontend/         Next.js
+src/              AI, hệ chuyên gia và truy cập dữ liệu
+models/           Random Forest đã huấn luyện
+data/             dữ liệu nguồn và SQLite local
+app/              Streamlit dự phòng
+docs/             tài liệu dự án
+design-system/    quy chuẩn giao diện
+tests/            kiểm thử Python
 ```
 
-## Usage
+## Deploy miễn phí
 
-- Huấn luyện: `python scripts/train.py`
-- Chạy app: `streamlit run app/Home.py`
-- Phân tích luật: `python scripts/analyze_rules_quality.py`
-- Hiệu chỉnh luật: `python scripts/calibrate_rules.py --apply`
-- Đánh giá tỷ lệ lai: `python scripts/evaluate_hybrid_weights.py`
-- So sánh Logistic Regression và XGBoost: `python scripts/compare_models.py`
-- Migrate SQLite sang Supabase: `python scripts/migrate_to_supabase.py --apply`
+- Frontend: Vercel, đặt Root Directory là `frontend`.
+- Backend: Hugging Face Spaces (Docker), dùng `Dockerfile` ở thư mục gốc.
+- Database: Supabase.
 
-Tài liệu chính: [thống kê dữ liệu](docs/DATASET_STATISTICS.md),
-[hệ luật](docs/EXPERT_RULES.md), [phân tích luật](docs/RULE_DATA_ANALYSIS.md) và
-[so sánh mô hình](docs/MODEL_COMPARISON.md). Cấu hình database được mô tả tại
-[SUPABASE_DEPLOYMENT.md](docs/SUPABASE_DEPLOYMENT.md).
+Hướng dẫn từng bước: [docs/DEPLOY_NEXTJS_FASTAPI.md](docs/DEPLOY_NEXTJS_FASTAPI.md).
 
-Việc huấn luyện và ghi đè `models/random_forest.joblib` chỉ thực hiện bằng script CLI;
-giao diện Dashboard không thay đổi model.
+Các tài liệu dữ liệu và mô hình: [thống kê dữ liệu](docs/DATASET_STATISTICS.md), [hệ luật](docs/EXPERT_RULES.md), [phân tích luật](docs/RULE_DATA_ANALYSIS.md), [so sánh mô hình](docs/MODEL_COMPARISON.md).
 
-## Thử nghiệm tỷ lệ AI / Hệ chuyên gia
-
-Thử nghiệm sử dụng split phân tầng cố định `60/20/20` với `random_state=42`:
-
-- Train: 537 sinh viên.
-- Validation: 179 sinh viên, dùng để chọn tỷ lệ.
-- Test: 179 sinh viên, chỉ dùng để báo cáo kết quả cuối.
-- Random Forest được huấn luyện lại trên train bằng bộ `best_params` đang lưu trong model artifact.
-- Hệ chuyên gia sử dụng tập luật trong database đang cấu hình.
-- Chỉ trộn điểm khi hệ chuyên gia có bằng chứng và cùng chuyên ngành đứng đầu với AI. Khi không đồng thuận, kết quả giữ nguyên 100% AI.
-- Tiêu chí chọn tỷ lệ là multiclass Brier score trên validation; log loss dùng làm tiêu chí phụ. Cả hai chỉ số đều càng thấp càng tốt.
-
-Độ bao phủ của hệ chuyên gia là 64,25% trên validation và 70,39% trên test. Tỷ lệ AI và hệ chuyên gia đồng thuận lần lượt là 56,98% và 62,01%.
-
-| AI / Chuyên gia | Val F1 | Val Log loss | Val Brier | Test Accuracy | Test F1 | Test Log loss | Test Brier |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| 100 / 0 | 0,9944 | 0,3949 | 0,1650 | 0,9441 | 0,9449 | 0,4127 | 0,1759 |
-| 60 / 40 | 0,9944 | 0,3428 | 0,1386 | 0,9441 | 0,9449 | 0,3660 | 0,1557 |
-| **40 / 60** | **0,9944** | **0,3233** | **0,1354** | **0,9441** | **0,9449** | **0,3503** | **0,1558** |
-
-### Kết luận
-
-Tỷ lệ được chọn trên validation là **40% AI / 60% hệ chuyên gia trong các trường hợp đồng thuận**. Trên test, tỷ lệ này đạt Accuracy 94,41%, F1-macro 94,49%, log loss 0,3503, multiclass Brier 0,1558 và top-3 accuracy 99,44%.
-
-## Contact
-
-Repository: `https://github.com/hoang23028-lgtm/KBSThucTap`
+Repository: <https://github.com/hoang23028-lgtm/KBSThucTap>

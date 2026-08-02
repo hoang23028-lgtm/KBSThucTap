@@ -14,3 +14,5 @@ streamlit.*.log
 data/history/*.db
 data/rules/*.bak
 models/*.joblib
+.agents/
+.run/

@@ -1,0 +1,128 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #f7fffd;
+  --foreground: #123f3c;
+  --card: #ffffff;
+  --card-foreground: #123f3c;
+  --popover: #ffffff;
+  --popover-foreground: #123f3c;
+  --primary: #0d9488;
+  --primary-foreground: #ffffff;
+  --secondary: #d9f7f1;
+  --secondary-foreground: #115e59;
+  --muted: #e8f1f4;
+  --muted-foreground: #4f6f6d;
+  --accent: #fff3d6;
+  --accent-foreground: #92400e;
+  --destructive: #dc2626;
+  --border: #bde9e1;
+  --input: #9edbd2;
+  --ring: #0d9488;
+  --chart-1: #0d9488;
+  --chart-2: #d97706;
+  --chart-3: #2563eb;
+  --chart-4: #7c3aed;
+  --chart-5: #db2777;
+  --radius: 0.875rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.7rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
+}
+
+.dark {
+  --background: #071d1b;
+  --foreground: #e6fffb;
+  --card: #0b2825;
+  --card-foreground: #e6fffb;
+  --popover: #0d302c;
+  --popover-foreground: #e6fffb;
+  --primary: #2dd4bf;
+  --primary-foreground: #042f2e;
+  --secondary: #123d38;
+  --secondary-foreground: #ccfbf1;
+  --muted: #143733;
+  --muted-foreground: #a7c9c5;
+  --accent: #4a2d09;
+  --accent-foreground: #fde68a;
+  --destructive: #f87171;
+  --border: #24524d;
+  --input: #2b5e58;
+  --ring: #5eead4;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --font-sans: var(--font-crimson), Georgia, serif;
+  --font-heading: var(--font-eb-garamond), Georgia, serif;
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100dvh;
+  background:
+    radial-gradient(circle at 10% 5%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 28rem),
+    var(--background);
+  color: var(--foreground);
+  font-family: var(--font-crimson), Georgia, serif;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.font-heading {
+  font-family: var(--font-eb-garamond), Georgia, serif;
+}
+
+button,
+[role="button"],
+a {
+  touch-action: manipulation;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
