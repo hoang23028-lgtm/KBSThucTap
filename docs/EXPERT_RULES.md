@@ -23,8 +23,9 @@ Mỗi luật phải có:
 - `rule_family`: nhóm các luật mô tả cùng một loại bằng chứng.
 - `priority`: luật cạnh tranh dùng độ ưu tiên cao hơn luật tổng quát.
 
-Các trường `validation_support`, `validation_precision`, `validation_lift` và
-`quality_score` do `scripts/calibrate_rules.py` quản lý.
+Các trường `validation_support`, `validation_precision`, `validation_lift`, `test_support`,
+`test_precision`, `precision_gap`, `quality_score` và `quality_passed` do
+`scripts/calibrate_rules.py` quản lý.
 
 Tên môn lấy từ `src.config.COURSES`. Điểm và ngưỡng luôn thuộc
 đoạn 0–100. Toán tử hợp lệ: `>=`, `>`, `<=`, `<`, `==`.
@@ -50,6 +51,9 @@ Tên môn lấy từ `src.config.COURSES`. Điểm và ngưỡng luôn thuộc
 
 ## 4. Ngữ nghĩa suy diễn hiện tại
 
+- Tầng 1 kiểm tra đủ 14 môn, miền điểm hợp lệ và cảnh báo giá trị ngoài phân bố huấn luyện.
+- Tầng 2 đánh giá năng lực bằng Random Forest và các luật đang bật.
+- Tầng 3 chỉ cho hệ luật tham gia điểm cuối khi Top-1 của AI và chuyên gia đồng thuận; nếu bằng chứng yếu, hệ thống vẫn trả Top-3 để tham khảo thay vì khẳng định một ngành duy nhất.
 - Luật `boost` cộng `weight` vào chuyên ngành đích.
 - Luật `exclude` được áp dụng sau toàn bộ luật `boost`, không phụ thuộc thứ tự.
 - Điểm chuyên gia được chuẩn hóa khi có bằng chứng; nếu không có luật thì trả
@@ -84,7 +88,7 @@ hiệu chỉnh trọng số được thực hiện bằng script CLI.
 - Giao diện không cho bật luật chưa đạt chuẩn và hệ suy diễn từ chối thao tác bật từ mã nguồn.
 - Điều kiện đọc lại từ PostgreSQL/SQLite giống dữ liệu đầu vào, không bị JSON hóa hai lần.
 - Luật kích hoạt đúng với `AND`/`OR` và các toán tử biên.
-- Không làm giảm F1-macro của hệ lai ngoài ngưỡng đã thống nhất.
+- Không làm giảm chất lượng xếp hạng của hệ lai ngoài ngưỡng đã thống nhất; báo cáo chính dùng NDCG@3, đồng thời theo dõi F1-macro, Top-3, Brier, log loss và ECE.
 - Lời giải thích hiển thị đúng luật, ngành, hành động và trọng số.
 - Cache luật được vô hiệu hóa sau mọi thao tác thêm, sửa, xóa hoặc bật/tắt.
 

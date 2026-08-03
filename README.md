@@ -1,16 +1,16 @@
 # Hệ thống gợi ý chuyên ngành CNTT
 
-Hệ thống xếp hạng **Top-3 trong 7 chuyên ngành** từ điểm **14 môn học**. Kết quả kết hợp Random Forest và hệ luật chuyên gia, có giải thích và lưu lịch sử tùy chọn trên Supabase.
+Hệ thống xếp hạng **Top-3 trong 7 chuyên ngành CNTT** từ điểm **14 môn học** trên thang 0–100. Kết quả kết hợp Random Forest và các luật đã qua cổng chất lượng; người dùng có thể xem giải thích, đối chiếu AI–chuyên gia và lưu lịch sử tùy chọn.
 
 ## Công nghệ
 
 | Lớp | Công nghệ | Vai trò |
 |---|---|---|
-| Frontend | Next.js 16, React 19, Tailwind CSS 4, shadcn/ui, Recharts | Tư vấn, dashboard, quản trị luật |
-| API | FastAPI | Cung cấp dự đoán, thống kê và CRUD luật |
+| Frontend | Next.js 16, React 19, Tailwind CSS 4, Base UI, Recharts | Tư vấn, dashboard, lịch sử, quản trị luật |
+| API | FastAPI, Uvicorn | Dự đoán, thống kê và API quản trị |
 | AI | Random Forest | Xếp hạng 7 chuyên ngành |
 | Chuyên gia | Rule Engine | Đối chiếu các luật đã qua kiểm định |
-| Dữ liệu | Supabase PostgreSQL, SQLite fallback | Luật và lịch sử gợi ý |
+| Dữ liệu | Supabase PostgreSQL; SQLite khi chạy local | Luật và lịch sử gợi ý |
 
 
 ## Chạy dự án
@@ -31,7 +31,7 @@ npm install
 npm run dev
 ```
 
-Truy cập `http://localhost:3000`. API và tài liệu OpenAPI ở `http://localhost:8000/docs`.
+Truy cập `http://localhost:3000`. API ở `http://localhost:8000`, tài liệu OpenAPI ở `http://localhost:8000/docs`.
 
 Biến môi trường backend:
 
@@ -61,8 +61,7 @@ python scripts/verify_offline.py
 
 Kết quả: [báo cáo kiểm chứng ngoại tuyến](docs/OFFLINE_VERIFICATION.md). Quy trình kiểm chứng chuyên gia tương lai: [golden set 0–3](docs/GOLDEN_SET_PROTOCOL.md).
 
-Phần mềm đã chạy ổn định, nhưng báo cáo vẫn giữ trạng thái `NOT_READY` cho tuyên bố
-học thuật cuối cùng vì chưa có golden set chuyên gia độc lập và external holdout.
+Phần mềm **sẵn sàng vận hành thử nghiệm**. Trạng thái `NOT_READY` trong báo cáo chỉ áp dụng cho tuyên bố học thuật cuối cùng: dự án chưa có golden set chuyên gia độc lập và external holdout.
 
 ## Cấu trúc chính
 
@@ -73,6 +72,8 @@ src/              AI, hệ chuyên gia và truy cập dữ liệu
 models/           Random Forest đã huấn luyện
 data/             dữ liệu nguồn và SQLite local
 docs/             tài liệu dự án
+scripts/          huấn luyện, hiệu chỉnh và kiểm chứng
+supabase/         schema PostgreSQL
 tests/            kiểm thử Python
 ```
 
@@ -82,7 +83,7 @@ tests/            kiểm thử Python
 - Backend: Render Web Service, dùng `Dockerfile` ở thư mục gốc.
 - Database: Supabase.
 
-Production: <https://kbs-thuctap.vercel.app>.
+Production: [kbs-thuctap.vercel.app](https://kbs-thuctap.vercel.app). Backend: [kbs-thuctap-api.onrender.com/health](https://kbs-thuctap-api.onrender.com/health).
 
 Hướng dẫn từng bước: [docs/DEPLOY_NEXTJS_FASTAPI.md](docs/DEPLOY_NEXTJS_FASTAPI.md).
 

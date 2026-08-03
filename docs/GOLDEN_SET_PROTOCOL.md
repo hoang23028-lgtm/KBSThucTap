@@ -2,6 +2,8 @@
 
 Tài liệu này là biểu mẫu cho kiểm chứng chuyên gia trong tương lai. Dự án hiện **chưa có** golden set và không được ghi kết quả ngoại tuyến là “đã được chuyên gia xác nhận”.
 
+Quy trình này chưa được tích hợp vào dữ liệu vận hành hoặc giao diện; nó chỉ mô tả bước kiểm chứng tiếp theo khi có điều kiện mời chuyên gia.
+
 ## Mẫu đánh giá
 
 - Chọn tối thiểu 100 hồ sơ, phân tầng theo 7 chuyên ngành và mức điểm.

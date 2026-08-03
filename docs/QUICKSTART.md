@@ -2,6 +2,8 @@
 
 Yêu cầu: Python 3.11+, Node.js 20+.
 
+Mặc định local dùng hai SQLite riêng: `data/rules/rules.db` cho luật và `data/history/recommendations.db` cho lịch sử. Chỉ đặt `DATABASE_URL` khi cần kết nối Supabase.
+
 ## 1. Backend
 
 Từ thư mục gốc:
@@ -41,4 +43,18 @@ python -m pytest -q
 python -m ruff check src backend scripts tests
 ```
 
-Không commit `ADMIN_PASSWORD`, `DATABASE_URL`, lịch sử tư vấn hoặc file `.env.local`.
+`scripts/train.py` huấn luyện lại và **ghi đè** `models/random_forest.joblib`. `calibrate_rules.py --apply` ghi metrics/trạng thái vào database đang được `DATABASE_URL` trỏ tới. Nên chạy bản không có `--apply` trước để xem kết quả.
+
+## 4. Chạy bằng Docker
+
+```powershell
+docker build -t kbs-thuctap-api .
+docker run --rm -p 7860:7860 `
+  -e ADMIN_PASSWORD="your-password" `
+  -e CORS_ORIGINS="http://localhost:3000" `
+  kbs-thuctap-api
+```
+
+Kiểm tra `http://localhost:7860/health`. Image Docker chỉ chứa backend, source AI, dữ liệu và model; frontend chạy riêng bằng Next.js.
+
+Không commit `ADMIN_PASSWORD`, `DATABASE_URL`, lịch sử tư vấn hoặc file `.env.local`. Nếu mật khẩu database từng xuất hiện trong ảnh chụp hoặc hội thoại, hãy đổi mật khẩu trên Supabase.

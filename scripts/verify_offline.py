@@ -321,7 +321,7 @@ def main() -> None:
 
 ## Kết luận
 
-**Trạng thái kỹ thuật: {gate['status']}**. Phương pháp ứng viên được chọn trên validation là **{selected}**. Test không dùng để chọn tham số RF/LR hoặc trọng số Hybrid; riêng hệ luật có dùng test để kiểm tra độ ổn định và tự tắt luật yếu theo tiêu chuẩn của dự án. Vì vậy kết quả Hybrid là kiểm định nội bộ, chưa phải ước lượng độc lập cuối cùng.
+**Trạng thái cổng bằng chứng học thuật: {gate['status']}**. Trạng thái này không phản ánh khả năng khởi chạy của phần mềm. Phương pháp ứng viên được chọn trên validation là **{selected}**. Test không dùng để chọn tham số RF/LR hoặc trọng số Hybrid; riêng hệ luật có dùng test để kiểm tra độ ổn định và tự tắt luật yếu theo tiêu chuẩn của dự án. Vì vậy kết quả Hybrid là kiểm định nội bộ, chưa phải ước lượng độc lập cuối cùng.
 
 Đây là kiểm chứng kỹ thuật ngoại tuyến, không phải xác nhận của chuyên gia hay khảo sát người dùng. Nhãn hiện tại biểu diễn chuyên ngành đã có trong dữ liệu, không biểu diễn đầy đủ mức phù hợp 0–3 cho cả 7 ngành.
 
