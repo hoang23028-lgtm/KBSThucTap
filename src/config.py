@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -73,5 +72,3 @@ RULE_MAX_PRECISION_GAP = 0.15
 
 if not abs(HYBRID_AI_WEIGHT + HYBRID_EXPERT_WEIGHT - 1.0) < 1e-9:
     raise ValueError("Tổng trọng số AI và hệ chuyên gia phải bằng 1")
-
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")

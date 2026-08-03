@@ -1,7 +1,7 @@
-"""Caching layer cho model predictions, expert system, và database queries."""
+"""Bộ nhớ đệm trong tiến trình cho dự đoán và luật chuyên gia."""
 
 from hashlib import md5
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Dict, Optional
 import json
 
 
@@ -64,39 +64,20 @@ class RulesCache:
     
     def __init__(self):
         self._all_rules: Optional[list] = None
-        self._rules_by_major: Optional[Dict[str, list]] = None
         self._is_dirty = True
 
     def load(self, rules: list) -> None:
         """Tải tất cả rules vào cache."""
         self._all_rules = rules
-        self._build_index()
         self._is_dirty = False
 
     def get_all(self) -> list:
         """Lấy tất cả rules từ cache."""
         return self._all_rules or []
 
-    def get_by_major(self, major: str) -> list:
-        """Lấy rules cho một chuyên ngành (indexed search)."""
-        if not self._rules_by_major:
-            self._build_index()
-        return self._rules_by_major.get(major, [])
-
-    def _build_index(self) -> None:
-        """Build index rules theo major để tối ưu truy vấn."""
-        self._rules_by_major = {}
-        for rule in (self._all_rules or []):
-            if rule.get("active", True):
-                major = rule.get("target_major")
-                if major not in self._rules_by_major:
-                    self._rules_by_major[major] = []
-                self._rules_by_major[major].append(rule)
-
     def invalidate(self) -> None:
         """Invalidate cache (sử dụng khi rules thay đổi)."""
         self._all_rules = None
-        self._rules_by_major = None
         self._is_dirty = True
 
     def is_valid(self) -> bool:
@@ -104,63 +85,6 @@ class RulesCache:
         return not self._is_dirty
 
 
-class QueryCache:
-    """Cache cho database queries."""
-    
-    def __init__(self, ttl_seconds: int = 300):
-        self.cache: Dict[str, tuple[Any, float]] = {}
-        self.ttl_seconds = ttl_seconds
-
-    def get(self, query_key: str) -> Optional[Any]:
-        """Lấy cached query result."""
-        import time
-        if query_key in self.cache:
-            result, timestamp = self.cache[query_key]
-            if time.time() - timestamp < self.ttl_seconds:
-                return result
-            else:
-                del self.cache[query_key]
-        return None
-
-    def set(self, query_key: str, result: Any) -> None:
-        """Cache query result."""
-        import time
-        self.cache[query_key] = (result, time.time())
-
-    def clear(self) -> None:
-        """Clear cache."""
-        self.cache.clear()
-
-
 # Global cache instances
 prediction_cache = PredictionCache(max_size=1000)
 rules_cache = RulesCache()
-query_cache = QueryCache(ttl_seconds=300)
-
-
-def cached_function(max_size: int = 128) -> Callable:
-    """Decorator cho caching functions (alternative to lru_cache)."""
-    def decorator(func: Callable) -> Callable:
-        cache = {}
-        
-        def wrapper(*args, **kwargs) -> Any:
-            # Create key từ args và kwargs
-            key = (args, tuple(sorted(kwargs.items())))
-            
-            if key in cache:
-                return cache[key]
-            
-            if len(cache) >= max_size:
-                # Remove oldest entry
-                first_key = next(iter(cache))
-                del cache[first_key]
-            
-            result = func(*args, **kwargs)
-            cache[key] = result
-            return result
-        
-        wrapper.cache_clear = lambda: cache.clear()
-        wrapper.cache_info = lambda: {"size": len(cache), "max_size": max_size}
-        return wrapper
-    
-    return decorator

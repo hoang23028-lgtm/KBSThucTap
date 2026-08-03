@@ -61,6 +61,9 @@ python scripts/verify_offline.py
 
 Kết quả: [báo cáo kiểm chứng ngoại tuyến](docs/OFFLINE_VERIFICATION.md). Quy trình kiểm chứng chuyên gia tương lai: [golden set 0–3](docs/GOLDEN_SET_PROTOCOL.md).
 
+Phần mềm đã chạy ổn định, nhưng báo cáo vẫn giữ trạng thái `NOT_READY` cho tuyên bố
+học thuật cuối cùng vì chưa có golden set chuyên gia độc lập và external holdout.
+
 ## Cấu trúc chính
 
 ```text
@@ -70,15 +73,16 @@ src/              AI, hệ chuyên gia và truy cập dữ liệu
 models/           Random Forest đã huấn luyện
 data/             dữ liệu nguồn và SQLite local
 docs/             tài liệu dự án
-design-system/    quy chuẩn giao diện
 tests/            kiểm thử Python
 ```
 
 ## Deploy miễn phí
 
 - Frontend: Vercel, đặt Root Directory là `frontend`.
-- Backend: Hugging Face Spaces (Docker), dùng `Dockerfile` ở thư mục gốc.
+- Backend: Render Web Service, dùng `Dockerfile` ở thư mục gốc.
 - Database: Supabase.
+
+Production: <https://kbs-thuctap.vercel.app>.
 
 Hướng dẫn từng bước: [docs/DEPLOY_NEXTJS_FASTAPI.md](docs/DEPLOY_NEXTJS_FASTAPI.md).
 

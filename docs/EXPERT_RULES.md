@@ -70,9 +70,9 @@ Tên môn lấy từ `src.config.COURSES`. Điểm và ngưỡng luôn thuộc
 7. Sao lưu bảng `rules` hoặc `rules.db` trước thao tác seed vì seed sẽ thay toàn bộ tập luật.
 8. Chạy `python scripts/calibrate_rules.py --apply` sau khi thay điều kiện. Trọng số được tính trên validation; test dùng để chặn luật thiếu ổn định trước khi kích hoạt.
 
-Trang quản trị hiện có hai tab: `Danh sách luật` và `Thêm luật mới`. Thao tác sửa,
-xóa và bật/tắt nằm trong từng luật ở tab danh sách. Giao diện không cung cấp tìm kiếm;
-phân tích chất lượng và hiệu chỉnh trọng số được thực hiện bằng script CLI.
+Trang quản trị hỗ trợ tìm kiếm, thêm, sửa, xóa và bật/tắt luật. Luật mới hoặc luật
+thay đổi điều kiện tự chuyển về trạng thái chờ kiểm định. Phân tích chất lượng và
+hiệu chỉnh trọng số được thực hiện bằng script CLI.
 
 ## 6. Tiêu chí hoàn thành
 
