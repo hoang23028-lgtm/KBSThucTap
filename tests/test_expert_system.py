@@ -21,6 +21,16 @@ class ExpertSystemTests(unittest.TestCase):
         conditions = parse_conditions(raw)
         self.assertEqual(conditions[0]["course"], "Calculus")
 
+    def test_seeded_rules_include_validation_metadata(self):
+        rules = self.expert.get_all_rules()
+
+        self.assertTrue(rules)
+        for rule in rules:
+            self.assertIsNotNone(rule["validation_support"])
+            self.assertIsNotNone(rule["validation_precision"])
+            self.assertIsNotNone(rule["validation_lift"])
+            self.assertIsNotNone(rule["precision_gap"])
+
     def test_validation_rejects_missing_scores_schema(self):
         rule = {
             "name": "Invalid",

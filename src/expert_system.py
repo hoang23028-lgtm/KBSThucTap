@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
@@ -19,6 +20,31 @@ OPERATORS = {
     "==": lambda a, b: a == b,
 }
 
+QUALITY_FIELDS = (
+    "weight",
+    "active",
+    "validation_support",
+    "validation_precision",
+    "validation_lift",
+    "test_support",
+    "test_precision",
+    "precision_gap",
+    "quality_passed",
+    "quality_score",
+    "ruleset_version",
+)
+
+
+@lru_cache(maxsize=1)
+def _rule_evaluation_frames():
+    """Đọc và chia dữ liệu một lần cho kiểm chứng/migration luật."""
+    from src.data_loader import load_raw_data, pivot_student_scores
+    from src.rule_quality import stratified_rule_splits
+
+    wide = pivot_student_scores(load_raw_data())
+    splits = stratified_rule_splits(wide)
+    return wide.iloc[splits["validation"]], wide.iloc[splits["test"]]
+
 
 class ExpertSystem:
     def __init__(self, db_path: Path | None = None):
@@ -27,6 +53,8 @@ class ExpertSystem:
 
         if self.db.count() == 0:
             self.seed_default_rules()
+        else:
+            self._backfill_quality_metadata()
 
         self._load_rules_to_cache()
 
@@ -34,11 +62,48 @@ class ExpertSystem:
         rules_cache.load([normalize_rule(r) for r in self.db.all()])
 
     def seed_default_rules(self) -> int:
-        self.db.replace_rules(default_rules())
+        self.db.replace_rules(self._calibrate(default_rules()))
         prediction_cache.clear()
         rules_cache.invalidate()
         self._load_rules_to_cache()
         return self.db.count()
+
+    def _calibrate(self, rules: list[dict]) -> list[dict]:
+        """Tính chỉ số validation/test theo split cố định 60/20/20."""
+        from src.default_rules import RULESET_VERSION
+        from src.rule_quality import calibrate_rules
+
+        validation, test = _rule_evaluation_frames()
+        calibrated = calibrate_rules(rules, validation, test)
+        return [{**rule, "ruleset_version": RULESET_VERSION} for rule in calibrated]
+
+    def _backfill_quality_metadata(self) -> None:
+        """Bổ sung chỉ số còn thiếu cho database cũ, gồm Supabase production."""
+        rules = [normalize_rule(rule) for rule in self.db.all()]
+        missing = [
+            rule
+            for rule in rules
+            if any(
+                rule.get(field) is None
+                for field in QUALITY_FIELDS
+                if field not in {"weight", "active"}
+            )
+        ]
+        if not missing:
+            return
+
+        valid_rules = [rule for rule in rules if self.validate_rule(rule)[0]]
+        calibrated_by_id = {
+            int(rule["id"]): rule for rule in self._calibrate(valid_rules)
+        }
+        for rule in missing:
+            calibrated = calibrated_by_id.get(int(rule["id"]))
+            if calibrated is None:
+                continue
+            self.db.update(
+                int(rule["id"]),
+                {field: calibrated.get(field) for field in QUALITY_FIELDS},
+            )
 
     def get_all_rules(self) -> list[dict]:
         return [normalize_rule(r) for r in rules_cache.get_all()]
