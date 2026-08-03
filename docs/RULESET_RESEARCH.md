@@ -1,5 +1,6 @@
 # Khảo sát và nâng cấp tập luật chuyên gia
 
+Tập luật mặc định có phiên bản `2026.08`, gồm 17 luật. Sau hiệu chỉnh, 7 luật đạt toàn bộ cổng chất lượng và được phép hoạt động; 10 luật còn lại tự tắt.
 
 ## Phương pháp hiệu chỉnh
 
@@ -85,8 +86,7 @@ Hiện có 7/17 luật hoạt động.
   94,41%, F1-macro 94,49%, log loss 0,3503 và Brier 0,1558 trên test. Vì chỉ trộn khi
   hai tầng đồng thuận, nhãn đứng đầu không đổi so với AI-only trong thử nghiệm này.
 
-Các luật cạnh tranh trên test đạt precision 86,7% cho Network, 100% cho Database
-và 100% cho IoT. Đây vẫn là kiểm chứng nội bộ; cần một khóa sinh viên mới để có
+Một số luật cạnh tranh trên test đạt precision cao, nhưng các tỷ lệ 100% có support nhỏ không được xem là bằng chứng chắc chắn. Đây vẫn là kiểm chứng nội bộ; cần một khóa sinh viên mới để có
 đánh giá ngoài mẫu hoàn toàn độc lập.
 
 ## Phân biệt các giao thức đánh giá

@@ -1,5 +1,7 @@
 # Thử nghiệm Logistic Regression và XGBoost
 
+Đây là thí nghiệm so sánh bổ sung. Model đang phục vụ production vẫn là Random Forest tại `models/random_forest.joblib`.
+
 ## Thiết lập
 
 - Dữ liệu: 895 sinh viên, 14 môn học, 7 chuyên ngành.
@@ -35,7 +37,7 @@
 
 ## Kết luận
 
-Theo F1-macro trên validation, **Logistic Regression** là mô hình tốt hơn trong hai mô hình thử nghiệm.
+Theo F1-macro trên validation và test, **Logistic Regression** tốt hơn XGBoost trong thí nghiệm này. Kết quả cũng cho thấy Logistic Regression là baseline mạnh cần tiếp tục đối chiếu với Random Forest/Hybrid; dự án chưa đổi model production chỉ từ một lần chia dữ liệu nội bộ.
 
 Log loss và Brier càng thấp càng tốt; Accuracy, F1 và Top-3 càng cao càng tốt. Kết quả chỉ phản ánh bộ dữ liệu hiện tại, chưa chứng minh khả năng tổng quát tại một trường hoặc khóa sinh viên khác.
 

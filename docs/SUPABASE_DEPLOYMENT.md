@@ -7,6 +7,8 @@ Supabase PostgreSQL lưu hai bảng:
 - `rules`: bộ luật, trạng thái kích hoạt và chỉ số kiểm chứng.
 - `recommendations`: lịch sử tư vấn, điểm đầu vào và Top-3 kết quả.
 
+Production hiện dùng Supabase; dữ liệu đã xác nhận gồm 17 luật, 7 luật bật và 10 bản ghi lịch sử. Đây là trạng thái vận hành, không phải dữ liệu huấn luyện mô hình.
+
 Dữ liệu huấn luyện CSV và model Random Forest vẫn nằm trong repository. Khi không có
 `DATABASE_URL`, dự án tự dùng SQLite để chạy local và kiểm thử.
 
@@ -15,7 +17,7 @@ Dữ liệu huấn luyện CSV và model Random Forest vẫn nằm trong reposit
 1. Tạo một project tại [Supabase](https://supabase.com/dashboard).
 2. Mở **Connect** và chọn **Session pooler**.
 3. Sao chép URI cổng `5432`.
-4. Nếu mật khẩu chứa ký tự đặc biệt, percent-encode mật khẩu trong URI.
+4. Nếu mật khẩu chứa ký tự đặc biệt, percent-encode phần mật khẩu trong URI; ví dụ `@` thành `%40`.
 
 Ví dụ cấu hình local bằng PowerShell:
 
@@ -52,7 +54,7 @@ Chỉ khi chủ động xóa dữ liệu đang có trên Supabase và thay bằn
 python scripts/migrate_to_supabase.py --apply --replace
 ```
 
-Script giữ ID cũ, đồng bộ identity sequence và chuyển các trường JSON sang `JSONB`.
+Script giữ ID cũ, đồng bộ identity sequence và chuyển các trường JSON sang `JSONB`. Tùy chọn `--replace` xóa dữ liệu đích trước khi chép nên chỉ dùng sau khi đã sao lưu.
 
 ## 5. Cấu hình backend
 
@@ -64,9 +66,8 @@ biến môi trường khi chạy FastAPI local. Không đưa hai giá trị này
 1. Trang quản trị hiển thị 17 luật và 7 luật đang bật.
 2. Thêm một lịch sử tư vấn rồi kiểm tra bảng `recommendations` trên Supabase.
 3. Reboot ứng dụng và xác nhận dữ liệu vẫn còn.
-4. Chạy `python scripts/calibrate_rules.py` và kiểm tra script đọc đúng luật trên Supabase.
+4. Chạy `python scripts/calibrate_rules.py` và kiểm tra đủ 17 luật, trong đó 7 luật đạt cổng chất lượng.
 
 ## 7. Quay lại SQLite
 
-Xóa biến hoặc secret `DATABASE_URL`, sau đó khởi động lại ứng dụng. Dự án sẽ dùng lại
-`data/rules/rules.db` và `data/history/recommendations.db`; dữ liệu trên Supabase không bị xóa.
+Xóa biến hoặc secret `DATABASE_URL`, sau đó khởi động lại ứng dụng. Dự án sẽ dùng lại `data/rules/rules.db` và tự tạo `data/history/recommendations.db` nếu chưa có; dữ liệu trên Supabase không bị xóa.

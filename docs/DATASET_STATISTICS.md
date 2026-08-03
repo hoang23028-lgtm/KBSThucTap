@@ -32,6 +32,8 @@ chuyển thành dạng rộng, mỗi sinh viên là một dòng và 14 cột đi
 | `major` | Nhãn chuyên ngành cần dự đoán |
 | `gpa` | GPA thang 4, dùng cho thống kê, không đưa vào Random Forest |
 
+Frontend và mô hình nhận trực tiếp `score` thang 0–100. Dự án không dùng điểm chữ hoặc GPA thang 4 làm đặc trưng dự đoán.
+
 ## 3. Phân bố chuyên ngành
 
 | Chuyên ngành | Sinh viên | Tỷ lệ |
@@ -102,3 +104,4 @@ Mỗi môn có đủ 895 điểm.
 - Split phân tầng cố định: train 537, validation 179, test 179 sinh viên; `random_state = 42`.
 - Random Forest tạo xác suất cho cả 7 ngành và trả về Top-3.
 - Hệ chuyên gia dùng cùng dữ liệu để kiểm tra support, precision, lift và độ ổn định của luật.
+- Dữ liệu này là dữ liệu lịch sử từ một nguồn Kaggle; kết quả chưa đại diện cho mọi trường, chương trình đào tạo hoặc khóa sinh viên.
