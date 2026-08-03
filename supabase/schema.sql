@@ -25,6 +25,21 @@ create table if not exists public.rules (
     updated_at timestamptz default current_timestamp
 );
 
+-- Migration an toàn cho database được tạo từ phiên bản cũ.
+alter table public.rules add column if not exists rule_family text default '';
+alter table public.rules add column if not exists validation_support integer;
+alter table public.rules add column if not exists validation_precision double precision;
+alter table public.rules add column if not exists validation_lift double precision;
+alter table public.rules add column if not exists test_support integer;
+alter table public.rules add column if not exists test_precision double precision;
+alter table public.rules add column if not exists precision_gap double precision;
+alter table public.rules add column if not exists quality_passed boolean default false;
+alter table public.rules add column if not exists quality_score double precision;
+alter table public.rules add column if not exists ruleset_version text;
+alter table public.rules add column if not exists priority integer default 0;
+alter table public.rules add column if not exists created_at timestamptz default current_timestamp;
+alter table public.rules add column if not exists updated_at timestamptz default current_timestamp;
+
 create index if not exists idx_rules_target_major
     on public.rules(target_major);
 create index if not exists idx_rules_active

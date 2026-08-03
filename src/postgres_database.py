@@ -70,6 +70,7 @@ class PostgresDB:
             self.database_url,
             row_factory=dict_row,
             prepare_threshold=None,
+            connect_timeout=10,
         )
 
     def _init_schema(self) -> None:
@@ -103,6 +104,26 @@ class PostgresDB:
                     )
                     """
                 )
+                migrations = {
+                    "rule_family": "TEXT DEFAULT ''",
+                    "validation_support": "INTEGER",
+                    "validation_precision": "DOUBLE PRECISION",
+                    "validation_lift": "DOUBLE PRECISION",
+                    "test_support": "INTEGER",
+                    "test_precision": "DOUBLE PRECISION",
+                    "precision_gap": "DOUBLE PRECISION",
+                    "quality_passed": "BOOLEAN DEFAULT FALSE",
+                    "quality_score": "DOUBLE PRECISION",
+                    "ruleset_version": "TEXT",
+                    "priority": "INTEGER DEFAULT 0",
+                    "created_at": "TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP",
+                    "updated_at": "TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP",
+                }
+                for column, definition in migrations.items():
+                    conn.execute(
+                        f"ALTER TABLE rules ADD COLUMN IF NOT EXISTS "
+                        f"{column} {definition}"
+                    )
                 conn.execute(
                     "CREATE INDEX IF NOT EXISTS idx_rules_target_major "
                     "ON rules(target_major)"

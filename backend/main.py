@@ -25,9 +25,16 @@ from src.hybrid_engine import HybridRecommendationEngine
 from src.ml_model import MajorClassifier
 
 
+DEFAULT_CORS_ORIGINS = (
+    "http://localhost:3000",
+    "https://kbs-thuctap.vercel.app",
+)
+
+
 def _cors_origins() -> list[str]:
-    raw = os.environ.get("CORS_ORIGINS", "http://localhost:3000")
-    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+    raw = os.environ.get("CORS_ORIGINS", ",".join(DEFAULT_CORS_ORIGINS))
+    origins = [origin.strip() for origin in raw.split(",") if origin.strip()]
+    return list(DEFAULT_CORS_ORIGINS) if "*" in origins else origins
 
 
 app = FastAPI(

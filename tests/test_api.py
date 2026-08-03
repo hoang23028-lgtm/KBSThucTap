@@ -1,10 +1,15 @@
 from fastapi.testclient import TestClient
 
-from backend.main import app, get_engine
+from backend.main import DEFAULT_CORS_ORIGINS, _cors_origins, app, get_engine
 from src.config import COURSES
 
 
 client = TestClient(app)
+
+
+def test_cors_wildcard_falls_back_to_known_frontends(monkeypatch):
+    monkeypatch.setenv("CORS_ORIGINS", "*")
+    assert _cors_origins() == list(DEFAULT_CORS_ORIGINS)
 
 
 def test_health_and_public_config():

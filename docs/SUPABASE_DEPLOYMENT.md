@@ -56,7 +56,7 @@ Script giữ ID cũ, đồng bộ identity sequence và chuyển các trường 
 
 ## 5. Cấu hình backend
 
-Đặt `DATABASE_URL` và `ADMIN_PASSWORD` trong secrets của Hugging Face Space hoặc
+Đặt `DATABASE_URL` và `ADMIN_PASSWORD` trong **Environment** của Render hoặc
 biến môi trường khi chạy FastAPI local. Không đưa hai giá trị này sang frontend.
 
 ## 6. Kiểm tra
