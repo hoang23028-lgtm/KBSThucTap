@@ -12,9 +12,8 @@ Hệ thống xếp hạng **Top-3 trong 7 chuyên ngành** từ điểm **14 mô
 | Chuyên gia | Rule Engine | Đối chiếu các luật đã qua kiểm định |
 | Dữ liệu | Supabase PostgreSQL, SQLite fallback | Luật và lịch sử gợi ý |
 
-Giao diện Streamlit cũ trong `app/` vẫn được giữ làm phương án dự phòng.
 
-## Chạy bản mới
+## Chạy dự án
 
 Yêu cầu: Python 3.11+, Node.js 20+.
 
@@ -42,7 +41,6 @@ ADMIN_PASSWORD=mat-khau-rieng
 CORS_ORIGINS=http://localhost:3000
 ```
 
-Không commit mật khẩu hoặc chuỗi kết nối thật.
 
 ## Kiểm thử
 
@@ -55,6 +53,14 @@ npx tsc --noEmit
 npm run build
 ```
 
+Kiểm chứng ngoại tuyến Random Forest, Logistic Regression, hệ luật và Hybrid:
+
+```powershell
+python scripts/verify_offline.py
+```
+
+Kết quả: [báo cáo kiểm chứng ngoại tuyến](docs/OFFLINE_VERIFICATION.md). Quy trình kiểm chứng chuyên gia tương lai: [golden set 0–3](docs/GOLDEN_SET_PROTOCOL.md).
+
 ## Cấu trúc chính
 
 ```text
@@ -63,7 +69,6 @@ frontend/         Next.js
 src/              AI, hệ chuyên gia và truy cập dữ liệu
 models/           Random Forest đã huấn luyện
 data/             dữ liệu nguồn và SQLite local
-app/              Streamlit dự phòng
 docs/             tài liệu dự án
 design-system/    quy chuẩn giao diện
 tests/            kiểm thử Python

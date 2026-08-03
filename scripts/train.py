@@ -39,7 +39,7 @@ def main() -> None:
     print("\n" + "=" * 60)
     print("Training Complete!")
     print("=" * 60)
-    print("\nNext: streamlit run app/Home.py")
+    print("\nNext: python -m uvicorn backend.main:app --reload --port 8000")
 
 
 if __name__ == "__main__":

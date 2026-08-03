@@ -54,16 +54,10 @@ python scripts/migrate_to_supabase.py --apply --replace
 
 Script giữ ID cũ, đồng bộ identity sequence và chuyển các trường JSON sang `JSONB`.
 
-## 5. Streamlit Community Cloud
+## 5. Cấu hình backend
 
-Trong **App settings → Secrets**, nhập:
-
-```toml
-ADMIN_PASSWORD = "your-strong-password"
-DATABASE_URL = "postgresql://postgres.PROJECT_REF:PASSWORD@HOST.pooler.supabase.com:5432/postgres"
-```
-
-Sau khi lưu secrets, reboot ứng dụng. Không cần commit `.streamlit/secrets.toml`.
+Đặt `DATABASE_URL` và `ADMIN_PASSWORD` trong secrets của Hugging Face Space hoặc
+biến môi trường khi chạy FastAPI local. Không đưa hai giá trị này sang frontend.
 
 ## 6. Kiểm tra
 

@@ -61,7 +61,7 @@ Tên môn lấy từ `src.config.COURSES`. Điểm và ngưỡng luôn thuộc
 
 1. Đề xuất căn cứ nghiệp vụ, nhóm sinh viên mục tiêu và tác động mong muốn.
 2. Thêm/sửa luật mặc định hoặc dùng trang quản trị; không sửa database bằng tay.
-3. Chạy `python scripts/analyze_rules_quality.py`.
+3. Chạy `python scripts/calibrate_rules.py` để xem chất lượng mà chưa ghi database.
 4. Ghi nhận tối thiểu: số mẫu khớp, precision của ngành đích, độ phủ và các ngành
    cạnh tranh. Không kích hoạt luật khi không có mẫu khớp hoặc mẫu quá ít để kết
    luận mà chưa được chuyên gia duyệt.

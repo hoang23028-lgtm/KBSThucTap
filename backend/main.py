@@ -77,7 +77,10 @@ class RuleUpdateRequest(BaseModel):
 
 @lru_cache(maxsize=1)
 def get_engine() -> HybridRecommendationEngine:
-    return HybridRecommendationEngine()
+    return HybridRecommendationEngine(
+        classifier=get_classifier(),
+        expert=get_expert(),
+    )
 
 
 @lru_cache(maxsize=1)
@@ -88,6 +91,28 @@ def get_classifier() -> MajorClassifier:
 @lru_cache(maxsize=1)
 def get_expert() -> ExpertSystem:
     return ExpertSystem()
+
+
+@lru_cache(maxsize=1)
+def get_summary() -> dict[str, Any]:
+    """CSV huấn luyện là bất biến trong một phiên chạy nên chỉ đọc một lần."""
+    return get_dataset_summary(load_raw_data())
+
+
+def _comparison_from_result(result: dict[str, Any]) -> dict[str, Any]:
+    """Tạo bảng đối chiếu từ lần suy luận hiện có, không chạy model lần hai."""
+    expert_proba = result["expert_proba"]
+    expert_only = (
+        max(expert_proba, key=expert_proba.get) if result["fired_rules"] else None
+    )
+    return {
+        "ai_only": result["ai_prediction"],
+        "expert_only": expert_only,
+        "hybrid": result["recommended_major"],
+        "ai_proba": result["ai_proba"],
+        "expert_proba": expert_proba,
+        "hybrid_proba": result["final_proba"],
+    }
 
 
 def require_admin(x_admin_password: str = Header(default="")) -> None:
@@ -142,7 +167,7 @@ def recommend(
             student_id=payload.student_id.strip(),
             save_history=payload.save_history,
         )
-        comparison = engine.compare_methods(payload.scores)
+        comparison = _comparison_from_result(result)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"result": result, "comparison": comparison}
@@ -182,7 +207,7 @@ def recommendation_history(
 def dashboard(
     classifier: MajorClassifier = Depends(get_classifier),
 ) -> dict[str, Any]:
-    summary = get_dataset_summary(load_raw_data())
+    summary = get_summary()
     feature_importance = sorted(
         (
             {

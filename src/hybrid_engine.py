@@ -266,21 +266,3 @@ class HybridRecommendationEngine:
     def get_history(self, limit: int = 50) -> list[dict]:
         """Lấy lịch sử gợi ý (mới nhất trước)."""
         return self.history_db.all(limit=limit)
-
-    def compare_methods(self, scores: dict) -> dict:
-        """So sánh 3 phương pháp: chỉ AI, chỉ chuyên gia, lai."""
-        ai_proba = self.classifier.predict_proba(scores)
-        expert_proba, fired_rules = self.expert.infer(scores)
-        hybrid_proba = self._combine(ai_proba, expert_proba)
-        expert_only = (
-            max(expert_proba, key=expert_proba.get) if fired_rules else None
-        )
-
-        return {
-            "ai_only": max(ai_proba, key=ai_proba.get),
-            "expert_only": expert_only,
-            "hybrid": max(hybrid_proba, key=hybrid_proba.get),
-            "ai_proba": ai_proba,
-            "expert_proba": expert_proba,
-            "hybrid_proba": hybrid_proba,
-        }

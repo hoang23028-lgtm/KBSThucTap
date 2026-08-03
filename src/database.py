@@ -310,17 +310,8 @@ class SQLiteDB:
 
 
 def get_database_url() -> str:
-    """Đọc URL từ môi trường hoặc Streamlit Secrets khi ứng dụng đang chạy."""
-    value = os.environ.get("DATABASE_URL", "").strip()
-    if value:
-        return value
-    try:
-        import streamlit as st
-        from streamlit.errors import StreamlitSecretNotFoundError
-
-        return str(st.secrets.get("DATABASE_URL", "")).strip()
-    except (ImportError, StreamlitSecretNotFoundError):
-        return ""
+    """Đọc URL PostgreSQL từ môi trường; để trống sẽ dùng SQLite local."""
+    return os.environ.get("DATABASE_URL", "").strip()
 
 
 def open_db(path: Path | None = None, *, rules: bool = True) -> Any:
