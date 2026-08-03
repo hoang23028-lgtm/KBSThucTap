@@ -1,4 +1,4 @@
-"""Hệ chuyên gia với SQLite + caching."""
+"""Hệ chuyên gia với database backend và caching."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Optional
 
 from src.cache import prediction_cache, rules_cache
-from src.config import COURSES, MAJORS, RULES_DB
+from src.config import COURSES, MAJORS
 from src.database import open_db
 from src.default_rules import default_rules
 from src.rule_utils import normalize_rule, parse_conditions
@@ -22,8 +22,8 @@ OPERATORS = {
 
 class ExpertSystem:
     def __init__(self, db_path: Path | None = None):
-        self.db_path = db_path or RULES_DB
-        self.db = open_db(self.db_path)
+        self.db = open_db(db_path, rules=True)
+        self.db_path = self.db.db_path
 
         if self.db.count() == 0:
             self.seed_default_rules()
@@ -44,7 +44,12 @@ class ExpertSystem:
         return [normalize_rule(r) for r in rules_cache.get_all()]
 
     def add_rule(self, rule: dict) -> int:
-        rule_id = self.db.insert(rule.copy())
+        pending_rule = {
+            **rule,
+            "active": False,
+            "quality_passed": False,
+        }
+        rule_id = self.db.insert(pending_rule)
         rules_cache.invalidate()
         prediction_cache.clear()
         self._load_rules_to_cache()
@@ -59,7 +64,12 @@ class ExpertSystem:
                 "validation_support": None,
                 "validation_precision": None,
                 "validation_lift": None,
+                "test_support": None,
+                "test_precision": None,
+                "precision_gap": None,
+                "quality_passed": False,
                 "quality_score": None,
+                "active": False,
             }
         self.db.update(rule_id, updates)
         rules_cache.invalidate()
@@ -77,6 +87,11 @@ class ExpertSystem:
         return normalize_rule(row) if row else None
 
     def toggle_rule(self, rule_id: int, active: bool) -> None:
+        rule = self.get_rule(rule_id)
+        if active and (rule is None or not rule.get("quality_passed", False)):
+            raise ValueError(
+                "Luật chưa đạt chuẩn support, precision, lift và độ ổn định validation/test."
+            )
         self.db.update(rule_id, {"active": active})
         rules_cache.invalidate()
         prediction_cache.clear()
@@ -227,7 +242,7 @@ class ExpertSystem:
                 expert_proba[rule["target_major"]] += effective_weight
 
         # Áp dụng loại trừ sau tất cả luật boost để kết quả không phụ thuộc
-        # vào thứ tự bản ghi trong SQLite.
+        # vào thứ tự bản ghi trong database.
         for major in excluded_majors:
             expert_proba[major] = 0.0
 

@@ -1,9 +1,11 @@
-"""SQLite database layer cho rules và history."""
+"""Database factory và SQLite backend cho rules/history."""
 
 from contextlib import closing
 import json
+import os
 import sqlite3
 from pathlib import Path
+from typing import Any
 
 from src.config import HISTORY_DB, RULES_DB
 
@@ -41,6 +43,10 @@ class SQLiteDB:
                         validation_support INTEGER,
                         validation_precision REAL,
                         validation_lift REAL,
+                        test_support INTEGER,
+                        test_precision REAL,
+                        precision_gap REAL,
+                        quality_passed INTEGER DEFAULT 0,
                         quality_score REAL,
                         ruleset_version TEXT,
                         priority INTEGER DEFAULT 0,
@@ -92,6 +98,10 @@ class SQLiteDB:
             "validation_support": "INTEGER",
             "validation_precision": "REAL",
             "validation_lift": "REAL",
+            "test_support": "INTEGER",
+            "test_precision": "REAL",
+            "precision_gap": "REAL",
+            "quality_passed": "INTEGER DEFAULT 0",
             "quality_score": "REAL",
             "ruleset_version": "TEXT",
             "priority": "INTEGER DEFAULT 0",
@@ -108,9 +118,10 @@ class SQLiteDB:
                     INSERT INTO rules
                     (name, description, conditions, logic, action_type, target_major,
                      weight, active, rule_family, validation_support,
-                     validation_precision, validation_lift, quality_score,
+                     validation_precision, validation_lift, test_support,
+                     test_precision, precision_gap, quality_passed, quality_score,
                      ruleset_version, priority)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         doc.get("name"),
@@ -125,6 +136,10 @@ class SQLiteDB:
                         doc.get("validation_support"),
                         doc.get("validation_precision"),
                         doc.get("validation_lift"),
+                        doc.get("test_support"),
+                        doc.get("test_precision"),
+                        doc.get("precision_gap"),
+                        1 if doc.get("quality_passed", False) else 0,
                         doc.get("quality_score"),
                         doc.get("ruleset_version"),
                         doc.get("priority", 0),
@@ -187,6 +202,10 @@ class SQLiteDB:
             "validation_support",
             "validation_precision",
             "validation_lift",
+            "test_support",
+            "test_precision",
+            "precision_gap",
+            "quality_passed",
             "quality_score",
             "ruleset_version",
             "priority",
@@ -241,6 +260,10 @@ class SQLiteDB:
                 rule.get("validation_support"),
                 rule.get("validation_precision"),
                 rule.get("validation_lift"),
+                rule.get("test_support"),
+                rule.get("test_precision"),
+                rule.get("precision_gap"),
+                1 if rule.get("quality_passed", False) else 0,
                 rule.get("quality_score"),
                 rule.get("ruleset_version"),
                 rule.get("priority", 0),
@@ -255,9 +278,10 @@ class SQLiteDB:
                     INSERT INTO rules
                     (name, description, conditions, logic, action_type,
                      target_major, weight, active, rule_family, validation_support,
-                     validation_precision, validation_lift, quality_score,
+                     validation_precision, validation_lift, test_support,
+                     test_precision, precision_gap, quality_passed, quality_score,
                      ruleset_version, priority)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     rows,
                 )
@@ -285,8 +309,18 @@ class SQLiteDB:
         return "rules" if self._is_rules_db else "recommendations"
 
 
-def open_db(path: Path | None = None, *, rules: bool = True) -> SQLiteDB:
-    """Mở database rules hoặc history."""
-    if path is None:
-        path = RULES_DB if rules else HISTORY_DB
-    return SQLiteDB(path)
+def get_database_url() -> str:
+    """Đọc URL PostgreSQL từ môi trường; để trống sẽ dùng SQLite local."""
+    return os.environ.get("DATABASE_URL", "").strip()
+
+
+def open_db(path: Path | None = None, *, rules: bool = True) -> Any:
+    """Dùng Supabase PostgreSQL khi có DATABASE_URL, ngược lại dùng SQLite."""
+    database_url = get_database_url() if path is None else ""
+    if database_url:
+        from src.postgres_database import PostgresDB
+
+        return PostgresDB(database_url, rules=rules)
+
+    sqlite_path = path or (RULES_DB if rules else HISTORY_DB)
+    return SQLiteDB(sqlite_path)

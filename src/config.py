@@ -65,6 +65,12 @@ COURSE_LABELS_VI = {
 HYBRID_AI_WEIGHT = 0.4
 HYBRID_EXPERT_WEIGHT = 0.6
 
+# Chuẩn chấp nhận luật cho tập validation/test 179 sinh viên mỗi phần.
+RULE_MIN_SUPPORT = 20
+RULE_MIN_PRECISION = 0.60
+RULE_MIN_LIFT = 1.50
+RULE_MAX_PRECISION_GAP = 0.15
+
 if not abs(HYBRID_AI_WEIGHT + HYBRID_EXPERT_WEIGHT - 1.0) < 1e-9:
     raise ValueError("Tổng trọng số AI và hệ chuyên gia phải bằng 1")
 

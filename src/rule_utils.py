@@ -30,10 +30,12 @@ def parse_conditions(raw: Any) -> list[dict]:
 
 
 def normalize_rule(rule: dict) -> dict:
-    """Chuẩn hóa rule từ SQLite (parse conditions, thêm doc_id)."""
+    """Chuẩn hóa rule từ database (parse conditions, thêm doc_id)."""
     result = dict(rule)
     result["conditions"] = parse_conditions(result.get("conditions"))
     result["doc_id"] = result.get("id", result.get("doc_id"))
     if "active" in result:
         result["active"] = bool(result["active"])
+    if "quality_passed" in result:
+        result["quality_passed"] = bool(result["quality_passed"])
     return result

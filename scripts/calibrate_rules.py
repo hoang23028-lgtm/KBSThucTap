@@ -13,7 +13,7 @@ from src.rule_quality import calibrate_rules, rule_metrics, stratified_rule_spli
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--apply", action="store_true", help="Ghi trọng số và metrics vào rules.db"
+        "--apply", action="store_true", help="Ghi trọng số và metrics vào database"
     )
     args = parser.parse_args()
 
@@ -22,7 +22,7 @@ def main() -> None:
     validation = wide.iloc[splits["validation"]]
     test = wide.iloc[splits["test"]]
     expert = ExpertSystem()
-    calibrated = calibrate_rules(expert.get_all_rules(), validation)
+    calibrated = calibrate_rules(expert.get_all_rules(), validation, test)
 
     print(
         f"split train={len(splits['train'])} "
@@ -37,7 +37,9 @@ def main() -> None:
             f"precision={rule['validation_precision']:.3f} "
             f"lift={rule['validation_lift']:.2f} | "
             f"test support={test_metrics['support']} "
-            f"precision={test_metrics['precision']:.3f}"
+            f"precision={test_metrics['precision']:.3f} "
+            f"gap={rule['precision_gap']:.3f} "
+            f"passed={rule['quality_passed']}"
         )
 
     if args.apply:
@@ -48,6 +50,10 @@ def main() -> None:
             "validation_support",
             "validation_precision",
             "validation_lift",
+            "test_support",
+            "test_precision",
+            "precision_gap",
+            "quality_passed",
             "quality_score",
             "ruleset_version",
         )

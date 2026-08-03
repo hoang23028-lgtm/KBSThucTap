@@ -6,18 +6,17 @@ from src.expert_system import ExpertSystem
 from src.ml_model import MajorClassifier
 
 
-def main():
+def main() -> None:
     print("=" * 60)
     print("Training Random Forest Model with Hyperparameter Tuning")
     print("=" * 60)
 
     print("\n1. Tuning hyperparameters (RandomizedSearchCV)...")
     clf = MajorClassifier()
-    
-    # Tuning hyperparameters
+
     tune_result = clf.tune_hyperparameters(
-        search_type="random",  # 'random' nhanh hơn, 'grid' chính xác hơn
-        n_iter=20,  # số combinations để test
+        search_type="random",
+        n_iter=20,
         cv_folds=5,
     )
 
@@ -26,11 +25,10 @@ def main():
     print(f"   Test Accuracy: {tune_result['test_accuracy']}")
     print(f"   Test F1-macro: {tune_result['test_f1_macro']}")
 
-    # Lưu model
     model_path = clf.save()
     print(f"\n✓ Model saved: {model_path}")
 
-    print("\n2. Initializing Expert System Rules (SQLite)...")
+    print("\n2. Initializing Expert System Rules...")
     expert = ExpertSystem()
     n_rules = len(expert.get_all_rules())
     print(f"   ✓ {n_rules} expert rules initialized")
@@ -41,7 +39,7 @@ def main():
     print("\n" + "=" * 60)
     print("Training Complete!")
     print("=" * 60)
-    print(f"\nNext: streamlit run app/Home.py")
+    print("\nNext: python -m uvicorn backend.main:app --reload --port 8000")
 
 
 if __name__ == "__main__":

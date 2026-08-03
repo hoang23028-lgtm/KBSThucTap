@@ -1,0 +1,15 @@
+.git
+.github
+.agents
+.run
+.streamlit
+app
+docs
+frontend
+scripts
+supabase
+tests
+__pycache__
+*.pyc
+*.db
+.env*

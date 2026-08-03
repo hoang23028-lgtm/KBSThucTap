@@ -70,6 +70,19 @@ class HybridEngineTests(unittest.TestCase):
     def test_disagreeing_expert_does_not_override_ai(self):
         result = self.engine.recommend(self.scores, save_history=False)
         self.assertEqual(result["recommended_major"], MAJORS[0])
+        self.assertEqual(len(result["top_recommendations"]), 3)
+        self.assertEqual(
+            [item["rank"] for item in result["top_recommendations"]], [1, 2, 3]
+        )
+        self.assertEqual(result["top_recommendations"][0]["major"], MAJORS[0])
+        self.assertEqual(result["evidence_status"], "weak")
+        self.assertEqual(
+            [item["final_score"] for item in result["top_recommendations"]],
+            sorted(
+                [item["final_score"] for item in result["top_recommendations"]],
+                reverse=True,
+            ),
+        )
         self.assertFalse(result["expert_applied"])
         for major in MAJORS:
             self.assertAlmostEqual(
@@ -90,6 +103,7 @@ class HybridEngineTests(unittest.TestCase):
         result = engine.recommend(self.scores, save_history=False)
         expected_top = HYBRID_AI_WEIGHT * 0.7 + HYBRID_EXPERT_WEIGHT * 0.8
         self.assertTrue(result["expert_applied"])
+        self.assertEqual(result["evidence_status"], "moderate")
         self.assertAlmostEqual(result["final_proba"][MAJORS[0]], expected_top, places=4)
         self.assertEqual(HYBRID_AI_WEIGHT, 0.4)
         self.assertEqual(HYBRID_EXPERT_WEIGHT, 0.6)

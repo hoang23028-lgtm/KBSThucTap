@@ -4,13 +4,11 @@ __pycache__/
 .venv/
 venv/
 .env
-.streamlit/secrets.toml
-.streamlit-run.*.log
-streamlit.*.log
-.streamlit-admin-session
 .pytest_cache/
 .idea/
 .vscode/
 data/history/*.db
 data/rules/*.bak
 models/*.joblib
+.agents/
+.run/
