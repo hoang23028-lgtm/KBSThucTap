@@ -1,73 +1,76 @@
-# Chuyển dữ liệu sang Supabase
+# Cấu hình Supabase PostgreSQL
 
-## 1. Phạm vi
+## Phạm vi lưu trữ
 
-Supabase PostgreSQL lưu hai bảng:
+Supabase chỉ lưu dữ liệu vận hành:
 
-- `rules`: bộ luật, trạng thái kích hoạt và chỉ số kiểm chứng.
-- `recommendations`: lịch sử tư vấn, điểm đầu vào và Top-3 kết quả.
+- `rules`: điều kiện, trọng số, trạng thái và metrics kiểm định luật.
+- `recommendations`: lịch sử tư vấn khi người dùng chủ động chọn lưu.
 
-Production hiện dùng Supabase; dữ liệu đã xác nhận gồm 17 luật, 7 luật bật và 10 bản ghi lịch sử. Đây là trạng thái vận hành, không phải dữ liệu huấn luyện mô hình.
+CSV huấn luyện và artifact Random Forest vẫn nằm trong repository; Supabase không tham gia huấn luyện model.
 
-Dữ liệu huấn luyện CSV và model Random Forest vẫn nằm trong repository. Khi không có
-`DATABASE_URL`, dự án tự dùng SQLite để chạy local và kiểm thử.
+## Tạo kết nối
 
-## 2. Tạo dự án
-
-1. Tạo một project tại [Supabase](https://supabase.com/dashboard).
-2. Mở **Connect** và chọn **Session pooler**.
-3. Sao chép URI cổng `5432`.
-4. Nếu mật khẩu chứa ký tự đặc biệt, percent-encode phần mật khẩu trong URI; ví dụ `@` thành `%40`.
-
-Ví dụ cấu hình local bằng PowerShell:
+1. Tạo hoặc mở project tại [Supabase Dashboard](https://supabase.com/dashboard).
+2. Mở **Connect**, chọn URI pooler tương thích với môi trường Render.
+3. Percent-encode mật khẩu trong URI, ví dụ `@` thành `%40`.
+4. Đặt URI vào `DATABASE_URL` của backend.
 
 ```powershell
 $env:DATABASE_URL = "postgresql://postgres.PROJECT_REF:PASSWORD@HOST.pooler.supabase.com:5432/postgres"
-$env:ADMIN_PASSWORD = "your-strong-password"
+$env:ADMIN_PASSWORD = "use-a-strong-secret"
 ```
 
-Không ghi URI thật vào `.env.example`, source code hoặc GitHub.
+Không ghi URI thật vào `.env.example`, ảnh chụp, tài liệu hoặc GitHub.
 
-## 3. Khởi tạo schema
+## Schema và quyền truy cập
 
-Ứng dụng tự tạo bảng khi kết nối lần đầu. Có thể chủ động mở Supabase SQL Editor và chạy
-`supabase/schema.sql`. Schema bật RLS và không cấp quyền cho `anon`/`authenticated`; ứng dụng truy cập
-từ backend bằng URI bí mật.
+Ứng dụng tự tạo/migrate schema khi backend kết nối lần đầu. Có thể chạy thủ công `supabase/schema.sql` trong SQL Editor.
 
-## 4. Chuyển dữ liệu hiện tại
+Schema bật RLS và thu hồi quyền bảng của `anon`/`authenticated`. Backend truy cập bằng `DATABASE_URL`; frontend không kết nối trực tiếp database.
 
-Kiểm tra kết nối và số lượng trước:
+## Migration từ SQLite
+
+Dry-run trước:
 
 ```powershell
 python scripts/migrate_to_supabase.py
 ```
 
-Nếu Supabase đang trống, thực hiện migrate:
+Chép dữ liệu:
 
 ```powershell
 python scripts/migrate_to_supabase.py --apply
 ```
 
-Chỉ khi chủ động xóa dữ liệu đang có trên Supabase và thay bằng SQLite local:
+Chỉ dùng lệnh sau khi chủ động xóa dữ liệu đích và đã sao lưu:
 
 ```powershell
 python scripts/migrate_to_supabase.py --apply --replace
 ```
 
-Script giữ ID cũ, đồng bộ identity sequence và chuyển các trường JSON sang `JSONB`. Tùy chọn `--replace` xóa dữ liệu đích trước khi chép nên chỉ dùng sau khi đã sao lưu.
+`--replace` xóa dữ liệu hai bảng đích trước khi chép. Script giữ ID, đồng bộ identity sequence và chuyển trường JSON sang `JSONB`.
 
-## 5. Cấu hình backend
+## Hiệu chỉnh luật sau migration
 
-Đặt `DATABASE_URL` và `ADMIN_PASSWORD` trong **Environment** của Render hoặc
-biến môi trường khi chạy FastAPI local. Không đưa hai giá trị này sang frontend.
+Bộ luật chuẩn của repository có 17 luật; database local đã hiệu chỉnh có 7 luật đạt cổng và đang bật. Sau khi tạo lại hoặc thay thế bảng luật:
 
-## 6. Kiểm tra
+```powershell
+python scripts/calibrate_rules.py
+python scripts/calibrate_rules.py --apply
+```
 
-1. Trang quản trị hiển thị 17 luật và 7 luật đang bật.
-2. Thêm một lịch sử tư vấn rồi kiểm tra bảng `recommendations` trên Supabase.
-3. Reboot ứng dụng và xác nhận dữ liệu vẫn còn.
-4. Chạy `python scripts/calibrate_rules.py` và kiểm tra đủ 17 luật, trong đó 7 luật đạt cổng chất lượng.
+Lệnh `--apply` ghi vào database đang được `DATABASE_URL` trỏ tới. Không chạy trên production nếu chưa kiểm tra kết quả dry-run và sao lưu.
 
-## 7. Quay lại SQLite
+## Kiểm tra
 
-Xóa biến hoặc secret `DATABASE_URL`, sau đó khởi động lại ứng dụng. Dự án sẽ dùng lại `data/rules/rules.db` và tự tạo `data/history/recommendations.db` nếu chưa có; dữ liệu trên Supabase không bị xóa.
+1. Backend `/health` trả `ok`.
+2. Trang Quản trị có đủ 17 luật và 7 luật đạt cổng.
+3. Tạo một tư vấn có chọn lưu, sau đó kiểm tra `recommendations`.
+4. Khởi động lại backend và xác nhận dữ liệu vẫn còn.
+
+Số bản ghi lịch sử là dữ liệu vận hành và thay đổi theo sử dụng; không dùng con số này làm điều kiện kỹ thuật cố định.
+
+## Quay lại SQLite
+
+Xóa biến `DATABASE_URL` rồi khởi động lại backend. Ứng dụng dùng `data/rules/rules.db` và tự tạo `data/history/recommendations.db` nếu cần; dữ liệu Supabase không bị xóa.

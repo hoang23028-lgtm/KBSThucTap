@@ -1,9 +1,10 @@
 .git
 .github
+.devcontainer
 .agents
 .run
-.streamlit
-app
+.pytest_cache
+.ruff_cache
 docs
 frontend
 scripts

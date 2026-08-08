@@ -19,6 +19,7 @@ from src.config import (
     HYBRID_EXPERT_WEIGHT,
     MAJORS,
     ROOT_DIR,
+    random_forest_params,
 )
 from src.data_loader import load_raw_data, pivot_student_scores
 from src.default_rules import default_rules
@@ -209,17 +210,7 @@ def main() -> None:
     split_indices = stratified_rule_splits(wide, random_state=args.random_state)
     frames = {name: wide.iloc[indices].copy() for name, indices in split_indices.items()}
 
-    rf_params = {
-        "n_estimators": 200,
-        "max_depth": 15,
-        "min_samples_split": 5,
-        "min_samples_leaf": 2,
-        "max_features": "sqrt",
-        "class_weight": "balanced",
-        "random_state": args.random_state,
-        "n_jobs": -1,
-    }
-    rf = RandomForestClassifier(**rf_params).fit(
+    rf = RandomForestClassifier(**random_forest_params(args.random_state)).fit(
         frames["train"][COURSES], frames["train"]["major"]
     )
     lr = make_pipeline(
@@ -319,9 +310,11 @@ def main() -> None:
 
     report = f"""# Báo cáo kiểm chứng ngoại tuyến
 
+Tài liệu được sinh từ `python scripts/verify_offline.py --bootstrap {args.bootstrap} --random-state {args.random_state}`. Không sửa số liệu thủ công mà không chạy lại script.
+
 ## Kết luận
 
-**Trạng thái cổng bằng chứng học thuật: {gate['status']}**. Trạng thái này không phản ánh khả năng khởi chạy của phần mềm. Phương pháp ứng viên được chọn trên validation là **{selected}**. Test không dùng để chọn tham số RF/LR hoặc trọng số Hybrid; riêng hệ luật có dùng test để kiểm tra độ ổn định và tự tắt luật yếu theo tiêu chuẩn của dự án. Vì vậy kết quả Hybrid là kiểm định nội bộ, chưa phải ước lượng độc lập cuối cùng.
+**Trạng thái cổng bằng chứng học thuật: `{gate['status']}`**. Trạng thái này không phản ánh khả năng khởi chạy của phần mềm. Phương pháp ứng viên được chọn trên validation là **{selected}**. Test không dùng để chọn tham số RF/LR hoặc trọng số Hybrid; riêng hệ luật có dùng test để kiểm tra độ ổn định và tự tắt luật yếu theo tiêu chuẩn của dự án. Vì vậy kết quả Hybrid là kiểm định nội bộ, chưa phải ước lượng độc lập cuối cùng.
 
 Đây là kiểm chứng kỹ thuật ngoại tuyến, không phải xác nhận của chuyên gia hay khảo sát người dùng. Nhãn hiện tại biểu diễn chuyên ngành đã có trong dữ liệu, không biểu diễn đầy đủ mức phù hợp 0–3 cho cả 7 ngành.
 

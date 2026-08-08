@@ -303,15 +303,6 @@ class PostgresDB:
                     values,
                 )
 
-    def search(self, **kwargs) -> list[dict]:
-        query = f"SELECT * FROM {self._table_name()}"
-        params: tuple = ()
-        if self._is_rules_db and "target_major" in kwargs:
-            query += " WHERE target_major = %s AND active = TRUE"
-            params = (kwargs["target_major"],)
-        with closing(self._connect()) as conn:
-            return [dict(row) for row in conn.execute(query, params).fetchall()]
-
     def count(self) -> int:
         with closing(self._connect()) as conn:
             row = conn.execute(

@@ -4,6 +4,8 @@ Tài liệu này là biểu mẫu cho kiểm chứng chuyên gia trong tương l
 
 Quy trình này chưa được tích hợp vào dữ liệu vận hành hoặc giao diện; nó chỉ mô tả bước kiểm chứng tiếp theo khi có điều kiện mời chuyên gia.
 
+Không tạo dữ liệu chấm giả để thay thế chuyên gia. Nếu chưa thu thập được golden set, trạng thái học thuật của dự án tiếp tục là `NOT_READY`.
+
 ## Mẫu đánh giá
 
 - Chọn tối thiểu 100 hồ sơ, phân tầng theo 7 chuyên ngành và mức điểm.
@@ -38,3 +40,11 @@ Mỗi cặp `profile_id`–`evaluator_id` phải có đúng 7 dòng. Không ép 
 - Chỉ công nhận cải tiến khi khoảng tin cậy 95% của chênh lệch không cho thấy mô hình mới kém baseline quá ngưỡng đã định trước.
 
 Golden set được đóng băng phiên bản trước khi mở kết quả cuối. Nếu dùng nó để điều chỉnh mô hình, phải tạo một tập kiểm tra độc lập mới.
+
+## Đầu ra tối thiểu
+
+- Tệp dữ liệu ẩn danh có version và checksum.
+- Biên bản hướng dẫn chấm thống nhất cho tất cả chuyên gia.
+- Báo cáo đồng thuận liên chuyên gia.
+- Báo cáo NDCG@3, MRR@3 và Recall@3 kèm khoảng tin cậy bootstrap.
+- Nhật ký xác nhận golden set chưa từng được dùng để chọn mô hình hoặc sửa luật.

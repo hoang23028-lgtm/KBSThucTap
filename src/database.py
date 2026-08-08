@@ -286,20 +286,6 @@ class SQLiteDB:
                     rows,
                 )
 
-    def search(self, **kwargs) -> list[dict]:
-        with closing(sqlite3.connect(self.db_path)) as conn:
-            conn.row_factory = sqlite3.Row
-
-            if self._is_rules_db and "target_major" in kwargs:
-                cursor = conn.execute(
-                    "SELECT * FROM rules WHERE target_major = ? AND active = 1",
-                    (kwargs["target_major"],),
-                )
-            else:
-                cursor = conn.execute(f"SELECT * FROM {self._table_name()}")
-
-            return [dict(row) for row in cursor.fetchall()]
-
     def count(self) -> int:
         with closing(sqlite3.connect(self.db_path)) as conn:
             cursor = conn.execute(f"SELECT COUNT(*) FROM {self._table_name()}")

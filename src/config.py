@@ -33,6 +33,27 @@ MAJORS = [
     "SOFTWARE ENGINEERING",
 ]
 
+
+def default_rf_hyperparameters() -> dict[str, object]:
+    """Trả về cấu hình Random Forest chuẩn dưới dạng bản sao độc lập."""
+    return {
+        "n_estimators": 200,
+        "max_depth": 15,
+        "min_samples_split": 5,
+        "min_samples_leaf": 2,
+        "max_features": "sqrt",
+        "class_weight": "balanced",
+    }
+
+
+def random_forest_params(random_state: int = 42) -> dict[str, object]:
+    """Trả về cấu hình đầy đủ khi khởi tạo RandomForestClassifier."""
+    return {
+        **default_rf_hyperparameters(),
+        "random_state": random_state,
+        "n_jobs": -1,
+    }
+
 MAJOR_LABELS_VI = {
     "DATA SCIENCE": "Khoa học Dữ liệu",
     "INTERNET OF THINGS": "Internet vạn vật (IoT)",

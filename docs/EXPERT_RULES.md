@@ -5,6 +5,8 @@
 Nguồn luật mặc định nằm ở `src/default_rules.py`; dữ liệu vận hành nằm trên Supabase PostgreSQL khi
 có `DATABASE_URL`, hoặc `data/rules/rules.db` trong chế độ local.
 
+Tập mặc định có 17 luật. Database local được commit cùng repository đã hiệu chỉnh thành 7 luật bật và 10 luật tắt. Trạng thái `active` trong hàm `default_rules()` không thay thế kết quả hiệu chỉnh; nếu tạo lại database từ đầu, phải chạy `python scripts/calibrate_rules.py --apply` trước khi vận hành.
+
 Hệ thống hỗ trợ 7 chuyên ngành, 14 môn học, hai hành động `boost` và `exclude`,
 và hai phép nối điều kiện `AND`/`OR`.
 
@@ -72,7 +74,7 @@ Tên môn lấy từ `src.config.COURSES`. Điểm và ngưỡng luôn thuộc
 5. Kiểm thử điểm ngay dưới, đúng bằng và ngay trên mỗi ngưỡng.
 6. So sánh AI-only, expert-only và hybrid trên tập đánh giá trước khi phát hành.
 7. Sao lưu bảng `rules` hoặc `rules.db` trước thao tác seed vì seed sẽ thay toàn bộ tập luật.
-8. Chạy `python scripts/calibrate_rules.py --apply` sau khi thay điều kiện. Trọng số được tính trên validation; test dùng để chặn luật thiếu ổn định trước khi kích hoạt.
+8. Chạy `python scripts/calibrate_rules.py --apply` sau khi thay điều kiện. Lệnh ghi vào database đang được `DATABASE_URL` trỏ tới, hoặc SQLite local nếu biến này không tồn tại. Trọng số được tính trên validation; test dùng để chặn luật thiếu ổn định trước khi kích hoạt.
 
 Trang quản trị hỗ trợ tìm kiếm, thêm, sửa, xóa và bật/tắt luật. Luật mới hoặc luật
 thay đổi điều kiện tự chuyển về trạng thái chờ kiểm định. Phân tích chất lượng và

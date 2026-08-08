@@ -5,6 +5,9 @@
 - Tên trên Kaggle: [Student Academic Performance Dataset with GPA](https://www.kaggle.com/datasets/marryjanety/student-academic-performance-dataset-with-gpa)
 - Tác giả đăng tải: Marry Janety.
 - Tệp sử dụng trong dự án: `data/raw/data.csv`.
+- SHA-256 của tệp hiện tại: `fe6261018e2abbeae52180f21d55166620f4d70fc458f6e116e3b9a9ae7c9056`.
+
+Kaggle là nơi phân phối tệp, không phải bằng chứng độc lập về trường, chương trình đào tạo hoặc quy trình thu thập. Repository không có tài liệu gốc đủ để xác minh các yếu tố này; vì vậy báo cáo chỉ mô tả đây là **bộ dữ liệu công khai trên Kaggle**, không gọi là dữ liệu đại diện cho một trường cụ thể.
 
 
 ## 2. Quy mô và cấu trúc
@@ -104,4 +107,7 @@ Mỗi môn có đủ 895 điểm.
 - Split phân tầng cố định: train 537, validation 179, test 179 sinh viên; `random_state = 42`.
 - Random Forest tạo xác suất cho cả 7 ngành và trả về Top-3.
 - Hệ chuyên gia dùng cùng dữ liệu để kiểm tra support, precision, lift và độ ổn định của luật.
-- Dữ liệu này là dữ liệu lịch sử từ một nguồn Kaggle; kết quả chưa đại diện cho mọi trường, chương trình đào tạo hoặc khóa sinh viên.
+- GPA chỉ dùng để mô tả dữ liệu, không tham gia huấn luyện hoặc suy luận.
+- Các kết quả là kiểm chứng nội bộ trên một tệp Kaggle; chưa đại diện cho trường, chương trình đào tạo hoặc khóa sinh viên khác.
+
+Các thống kê có thể tái tạo từ `src/data_loader.py`; kết quả mô hình theo giao thức 60/20/20 nằm trong [OFFLINE_VERIFICATION.md](OFFLINE_VERIFICATION.md).

@@ -1,6 +1,6 @@
 # Thử nghiệm Logistic Regression và XGBoost
 
-Đây là thí nghiệm so sánh bổ sung. Model đang phục vụ production vẫn là Random Forest tại `models/random_forest.joblib`.
+Đây là thí nghiệm so sánh bổ sung. Artifact đang được backend nạp vẫn là Random Forest tại `models/random_forest.joblib`; script này không thay đổi model production.
 
 ## Thiết lập
 
@@ -37,7 +37,7 @@
 
 ## Kết luận
 
-Theo F1-macro trên validation và test, **Logistic Regression** tốt hơn XGBoost trong thí nghiệm này. Kết quả cũng cho thấy Logistic Regression là baseline mạnh cần tiếp tục đối chiếu với Random Forest/Hybrid; dự án chưa đổi model production chỉ từ một lần chia dữ liệu nội bộ.
+Theo F1-macro trên validation, **Logistic Regression** là mô hình tốt hơn trong hai mô hình thử nghiệm. Kết luận cuối cùng vẫn phải đối chiếu với Random Forest trên cùng split và không được chọn mô hình dựa trên test.
 
 Log loss và Brier càng thấp càng tốt; Accuracy, F1 và Top-3 càng cao càng tốt. Kết quả chỉ phản ánh bộ dữ liệu hiện tại, chưa chứng minh khả năng tổng quát tại một trường hoặc khóa sinh viên khác.
 
@@ -46,3 +46,5 @@ Log loss và Brier càng thấp càng tốt; Accuracy, F1 và Top-3 càng cao c�
 ```powershell
 python scripts/compare_models.py
 ```
+
+File này được sinh từ lệnh trên, `random_state=42`.

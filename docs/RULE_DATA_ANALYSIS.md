@@ -1,5 +1,7 @@
 # Quan sát hệ luật chuyên gia trên dữ liệu
 
+Số liệu dưới đây dùng `data/raw/data.csv`, split cố định và bộ luật phiên bản `2026.08`. Đây là kiểm chứng nội bộ, không phải đánh giá của hội đồng chuyên gia.
+
 ## Phạm vi đánh giá
 
 - Dữ liệu: 895 sinh viên, 14 môn học, 7 chuyên ngành.
@@ -35,7 +37,7 @@ cùng nguồn dữ liệu dùng để xây dựng luật nên không đại di�
 | Công nghệ Mạng | 75,8% | 72,7% |
 | Kỹ thuật Phần mềm | 73,6% | 67,2% |
 
-Hai luật mới giúp hệ chuyên gia có bằng chứng cho IoT và Kỹ thuật Phần mềm. Luật duy nhất dành cho
+Hai luật đã hiệu chỉnh giúp hệ chuyên gia có bằng chứng cho IoT và Kỹ thuật Phần mềm. Luật duy nhất dành cho
 Công nghệ Game có precision thấp nên đang tắt; hệ chuyên gia hiện không chủ động kết luận ngành Game.
 
 ## Các luật đủ bằng chứng
@@ -84,3 +86,5 @@ Hệ chuyên gia có khả năng giải thích tốt cho một phần dữ liệ
 hình đã được cập nhật để chỉ bật luật khi đạt đồng thời support 20 trên validation và test, precision
 60% trên cả hai tập, validation lift 1,5 và precision gap không quá 15%. Sau hiệu chỉnh, 7/17 luật đang
 hoạt động; 10 luật không đạt đã tự động tắt. Luật Game tiếp tục tắt. ID luật không được ghi cố định trong tài liệu vì có thể thay đổi sau seed hoặc migrate; tên luật là định danh nghiệp vụ ổn định hơn.
+
+Kiểm tra lại từng luật bằng `python scripts/calibrate_rules.py`; chỉ dùng `--apply` khi chủ động cập nhật database.

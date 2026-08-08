@@ -1,60 +1,83 @@
 # Chạy dự án local
 
-Yêu cầu: Python 3.11+, Node.js 20+.
+## Yêu cầu
 
-Mặc định local dùng hai SQLite riêng: `data/rules/rules.db` cho luật và `data/history/recommendations.db` cho lịch sử. Chỉ đặt `DATABASE_URL` khi cần kết nối Supabase.
+- Python 3.11; artifact hiện được tạo bằng scikit-learn 1.5.2.
+- Node.js 20 trở lên.
+- Không cần Docker hoặc Supabase khi chạy local.
 
-## 1. Backend
+## Backend
 
 Từ thư mục gốc:
 
 ```powershell
-pip install -r requirements.txt
-$env:ADMIN_PASSWORD = "your-password"
-# Tùy chọn: bỏ dòng này để dùng SQLite local
-$env:DATABASE_URL = "postgresql://postgres.PROJECT_REF:PASSWORD@HOST.pooler.supabase.com:5432/postgres"
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+$env:ADMIN_PASSWORD = "change-this-password"
+$env:CORS_ORIGINS = "http://localhost:3000"
 python -m uvicorn backend.main:app --reload --port 8000
 ```
 
-Kiểm tra `http://localhost:8000/health` và tài liệu API tại
-`http://localhost:8000/docs`.
+Kiểm tra:
 
-## 2. Frontend
+```powershell
+Invoke-RestMethod http://localhost:8000/health
+Invoke-RestMethod http://localhost:8000/api/config
+```
+
+Backend không tự đọc file `.env`; cần export biến trong terminal hoặc dùng cơ chế nạp biến của IDE. Nếu không có `DATABASE_URL`, ứng dụng dùng SQLite local.
+
+## Frontend
 
 Mở terminal thứ hai:
 
 ```powershell
 Set-Location frontend
 Copy-Item .env.example .env.local
-npm install
+npm ci
 npm run dev
 ```
 
-Truy cập `http://localhost:3000`.
+Mở <http://localhost:3000>. File `frontend/.env.local` chỉ cần:
 
-## 3. Lệnh bảo trì
-
-```powershell
-python scripts/train.py
-python scripts/calibrate_rules.py --apply
-python scripts/verify_offline.py
-python scripts/migrate_to_supabase.py
-python -m pytest -q
-python -m ruff check src backend scripts tests
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 
-`scripts/train.py` huấn luyện lại và **ghi đè** `models/random_forest.joblib`. `calibrate_rules.py --apply` ghi metrics/trạng thái vào database đang được `DATABASE_URL` trỏ tới. Nên chạy bản không có `--apply` trước để xem kết quả.
+## Dùng Supabase từ local
 
-## 4. Chạy bằng Docker
+Chỉ thêm biến sau khi đã có URI pooler hợp lệ:
+
+```powershell
+$env:DATABASE_URL = "postgresql://postgres.PROJECT_REF:PASSWORD@HOST.pooler.supabase.com:5432/postgres"
+```
+
+Mật khẩu trong URI phải được percent-encode, ví dụ `@` thành `%40`. Không đưa URI thật vào Git.
+
+## Lệnh bảo trì
+
+| Lệnh | Tác động |
+|---|---|
+| `python scripts/verify_offline.py` | Tái tạo báo cáo kiểm chứng; không sửa model/database |
+| `python scripts/compare_models.py` | So sánh Logistic Regression và XGBoost |
+| `python scripts/evaluate_hybrid_weights.py` | So sánh tỷ lệ AI/chuyên gia |
+| `python scripts/calibrate_rules.py` | Chỉ in chất lượng luật |
+| `python scripts/calibrate_rules.py --apply` | Ghi metrics, trọng số và trạng thái luật vào database đang kết nối |
+| `python scripts/train.py` | Huấn luyện lại và ghi đè `models/random_forest.joblib` |
+| `python scripts/migrate_to_supabase.py` | Dry-run migration |
+| `python scripts/migrate_to_supabase.py --apply` | Chép SQLite lên Supabase |
+
+Sau khi tạo mới hoặc thay thế database luật, phải chạy `calibrate_rules.py --apply` trước khi dùng hệ chuyên gia.
+
+## Docker backend
 
 ```powershell
 docker build -t kbs-thuctap-api .
 docker run --rm -p 7860:7860 `
-  -e ADMIN_PASSWORD="your-password" `
+  -e ADMIN_PASSWORD="change-this-password" `
   -e CORS_ORIGINS="http://localhost:3000" `
   kbs-thuctap-api
 ```
 
-Kiểm tra `http://localhost:7860/health`. Image Docker chỉ chứa backend, source AI, dữ liệu và model; frontend chạy riêng bằng Next.js.
-
-Không commit `ADMIN_PASSWORD`, `DATABASE_URL`, lịch sử tư vấn hoặc file `.env.local`. Nếu mật khẩu database từng xuất hiện trong ảnh chụp hoặc hội thoại, hãy đổi mật khẩu trên Supabase.
+Kiểm tra <http://localhost:7860/health>. Image chỉ chứa backend, source AI, dữ liệu và model; frontend chạy riêng.

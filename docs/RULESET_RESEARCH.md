@@ -26,18 +26,14 @@ python scripts/calibrate_rules.py --apply
 
 ## Nguồn tri thức
 
-- ACM/IEEE-CS/AAAI CS2023:
-  https://csed.acm.org/wp-content/uploads/2025/11/CS2023-Report.htm
-- ACM Data Science Curricula 2021:
-  https://www.acm.org/binaries/content/assets/education/curricula-recommendations/dstf_ccdsc2021.pdf
-- ACM/IEEE Computing Curricula 2020:
-  https://www.acm.org/binaries/content/assets/education/curricula-recommendations/cc2020.pdf
-- ACM IT competency objectives:
-  https://ccecc.acm.org/guidance/information-technology-transfer/objectives/
-- ACM Software Engineering knowledge area:
-  https://csed.acm.org/knowledge-areas-software-engineering-se-cs2013-version/
-- RIT Game Design and Development curriculum:
-  https://www.rit.edu/study/game-design-and-development-bs
+- [ACM/IEEE-CS/AAAI Computer Science Curricula 2023](https://csed.acm.org/)
+- [ACM Data Science Curricula 2021](https://www.acm.org/binaries/content/assets/education/curricula-recommendations/dstf_ccdsc2021.pdf)
+- [ACM/IEEE Computing Curricula 2020](https://www.acm.org/binaries/content/assets/education/curricula-recommendations/cc2020.pdf)
+- [ACM IT competency objectives](https://ccecc.acm.org/guidance/information-technology-transfer/objectives/)
+- [ACM Software Engineering knowledge area](https://csed.acm.org/knowledge-areas-software-engineering-se-cs2013-version/)
+- [RIT Game Design and Development curriculum](https://www.rit.edu/study/game-design-and-development-bs)
+
+Các nguồn trên định hướng năng lực môn học; ngưỡng điểm và trọng số cụ thể vẫn là giả thuyết của dự án và phải qua kiểm định trên dữ liệu.
 
 
 ## Ánh xạ kiến thức
@@ -91,7 +87,7 @@ Một số luật cạnh tranh trên test đạt precision cao, nhưng các tỷ
 
 ## Phân biệt các giao thức đánh giá
 
-- Metrics `96,65%` hiển thị trên Dashboard thuộc model artifact được huấn luyện và đánh
+- Accuracy `96,65%` và F1-macro `96,68%` trên Dashboard thuộc model artifact được huấn luyện và đánh
   giá theo split phân tầng 80/20 với `random_state=42`.
 - Thử nghiệm chọn tỷ lệ hybrid dùng split 60/20/20: train để huấn luyện AI, validation
   để chọn tỷ lệ và test chỉ để báo cáo cuối. Vì giao thức khác nhau, không so sánh trực
@@ -101,3 +97,5 @@ Một số luật cạnh tranh trên test đạt precision cao, nhưng các tỷ
   hệ thống giữ nguyên kết quả AI.
 - Dashboard hiện ở chế độ chỉ đọc; việc huấn luyện model chỉ thực hiện bằng
   `python scripts/train.py`.
+
+Tái lập bảng tỷ lệ bằng `python scripts/evaluate_hybrid_weights.py --random-state 42`.

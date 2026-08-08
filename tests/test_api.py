@@ -1,6 +1,12 @@
 from fastapi.testclient import TestClient
 
-from backend.main import DEFAULT_CORS_ORIGINS, _cors_origins, app, get_engine
+from backend.main import (
+    DEFAULT_CORS_ORIGINS,
+    _comparison_from_result,
+    _cors_origins,
+    app,
+    get_engine,
+)
 from src.config import COURSES
 
 
@@ -10,6 +16,19 @@ client = TestClient(app)
 def test_cors_wildcard_falls_back_to_known_frontends(monkeypatch):
     monkeypatch.setenv("CORS_ORIGINS", "*")
     assert _cors_origins() == list(DEFAULT_CORS_ORIGINS)
+
+
+def test_comparison_has_no_expert_winner_when_expert_scores_are_zero():
+    result = {
+        "ai_prediction": "DATA SCIENCE",
+        "recommended_major": "DATA SCIENCE",
+        "ai_proba": {"DATA SCIENCE": 1.0},
+        "expert_proba": {"DATA SCIENCE": 0.0},
+        "final_proba": {"DATA SCIENCE": 1.0},
+        "fired_rules": [{"action_type": "exclude"}],
+    }
+
+    assert _comparison_from_result(result)["expert_only"] is None
 
 
 def test_health_and_public_config():

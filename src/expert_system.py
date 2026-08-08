@@ -61,11 +61,13 @@ class ExpertSystem:
     def _load_rules_to_cache(self) -> None:
         rules_cache.load([normalize_rule(r) for r in self.db.all()])
 
+    def _refresh_caches(self) -> None:
+        prediction_cache.clear()
+        self._load_rules_to_cache()
+
     def seed_default_rules(self) -> int:
         self.db.replace_rules(self._calibrate(default_rules()))
-        prediction_cache.clear()
-        rules_cache.invalidate()
-        self._load_rules_to_cache()
+        self._refresh_caches()
         return self.db.count()
 
     def _calibrate(self, rules: list[dict]) -> list[dict]:
@@ -115,9 +117,7 @@ class ExpertSystem:
             "quality_passed": False,
         }
         rule_id = self.db.insert(pending_rule)
-        rules_cache.invalidate()
-        prediction_cache.clear()
-        self._load_rules_to_cache()
+        self._refresh_caches()
         return rule_id
 
     def update_rule(self, rule_id: int, updates: dict) -> None:
@@ -137,15 +137,11 @@ class ExpertSystem:
                 "active": False,
             }
         self.db.update(rule_id, updates)
-        rules_cache.invalidate()
-        prediction_cache.clear()
-        self._load_rules_to_cache()
+        self._refresh_caches()
 
     def delete_rule(self, rule_id: int) -> None:
         self.db.remove(rule_id)
-        rules_cache.invalidate()
-        prediction_cache.clear()
-        self._load_rules_to_cache()
+        self._refresh_caches()
 
     def get_rule(self, rule_id: int) -> Optional[dict]:
         row = self.db.get_by_id(rule_id)
@@ -158,19 +154,7 @@ class ExpertSystem:
                 "Luật chưa đạt chuẩn support, precision, lift và độ ổn định validation/test."
             )
         self.db.update(rule_id, {"active": active})
-        rules_cache.invalidate()
-        prediction_cache.clear()
-        self._load_rules_to_cache()
-
-    def search_rules(self, keyword: str) -> list[dict]:
-        keyword_lower = keyword.lower()
-        return [
-            rule
-            for rule in self.get_all_rules()
-            if keyword_lower in rule.get("name", "").lower()
-            or keyword_lower in rule.get("description", "").lower()
-            or keyword_lower in rule.get("target_major", "").lower()
-        ]
+        self._refresh_caches()
 
     def validate_rule(self, rule: dict) -> tuple[bool, str]:
         required = ["name", "conditions", "action_type", "target_major", "weight"]

@@ -253,16 +253,6 @@ class HybridRecommendationEngine:
             }
         )
 
-    def get_cache_stats(self) -> dict:
-        """Lấy thống kê cache."""
-        return {
-            "prediction_cache": prediction_cache.stats(),
-        }
-
-    def clear_cache(self) -> None:
-        """Xóa cache."""
-        prediction_cache.clear()
-
     def get_history(self, limit: int = 50) -> list[dict]:
         """Lấy lịch sử gợi ý (mới nhất trước)."""
         return self.history_db.all(limit=limit)

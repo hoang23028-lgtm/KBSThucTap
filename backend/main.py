@@ -110,7 +110,9 @@ def _comparison_from_result(result: dict[str, Any]) -> dict[str, Any]:
     """Tạo bảng đối chiếu từ lần suy luận hiện có, không chạy model lần hai."""
     expert_proba = result["expert_proba"]
     expert_only = (
-        max(expert_proba, key=expert_proba.get) if result["fired_rules"] else None
+        max(expert_proba, key=expert_proba.get)
+        if sum(expert_proba.values()) > 0
+        else None
     )
     return {
         "ai_only": result["ai_prediction"],

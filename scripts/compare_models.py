@@ -190,6 +190,10 @@ def render_report(results: list[ExperimentResult], metadata: dict) -> str:
         [
             "# Thử nghiệm Logistic Regression và XGBoost",
             "",
+            "Đây là thí nghiệm so sánh bổ sung. Artifact đang được backend nạp vẫn "
+            "là Random Forest tại `models/random_forest.joblib`; script này không "
+            "thay đổi model production.",
+            "",
             "## Thiết lập",
             "",
             "- Dữ liệu: 895 sinh viên, 14 môn học, 7 chuyên ngành.",
@@ -228,6 +232,8 @@ def render_report(results: list[ExperimentResult], metadata: dict) -> str:
             "```powershell",
             "python scripts/compare_models.py",
             "```",
+            "",
+            f"File này được sinh từ lệnh trên, `random_state={metadata['random_state']}`.",
             "",
         ]
     )

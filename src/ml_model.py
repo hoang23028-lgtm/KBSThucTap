@@ -24,7 +24,7 @@ from sklearn.model_selection import (
     train_test_split,
 )
 
-from src.config import COURSES, MAJORS, MODELS_DIR
+from src.config import COURSES, MAJORS, MODELS_DIR, default_rf_hyperparameters
 from src.data_loader import build_training_dataset
 
 
@@ -205,14 +205,7 @@ class MajorClassifier:
             print(f"Best CV F1-macro: {tune_result['best_cv_score']}")
         else:
             # Default optimized params (từ baseline tuning)
-            self.best_params = {
-                "n_estimators": 200,
-                "max_depth": 15,
-                "min_samples_split": 5,
-                "min_samples_leaf": 2,
-                "max_features": "sqrt",
-                "class_weight": "balanced",
-            }
+            self.best_params = default_rf_hyperparameters()
             self.model = RandomForestClassifier(
                 **self.best_params,
                 random_state=random_state,
@@ -297,10 +290,6 @@ class MajorClassifier:
         proba = self.model.predict_proba(row)[0]
         classes = list(self.model.classes_)
         return {cls: round(float(p), 4) for cls, p in zip(classes, proba)}
-
-    def predict(self, scores: dict | pd.Series) -> str:
-        proba = self.predict_proba(scores)
-        return max(proba, key=proba.get)
 
     def get_top_features(
         self, scores: dict, top_n: int = 3
